@@ -17,7 +17,7 @@ Cần Docker Desktop và MySQL Server trên Windows đang chạy. Compose chỉ 
 docker compose up --build
 ```
 
-Cấu hình nằm trong `.env` (mẫu ở `.env.example`). Compose đọc `MYSQL_ROOT_PASSWORD` cho MySQL và truyền cấu hình kết nối đến từng service. Nếu chạy FastAPI trực tiếp trên Windows, `database.py` tự nạp `.env` và dùng `DB_HOST=127.0.0.1`, `DB_PORT=3307`; từng service chọn schema mặc định riêng.
+Cấu hình nằm trong `.env` (mẫu ở `.env.example`). Compose truyền `DB_USER` và `DB_PASSWORD` vào từng service; bên trong container, host là `host.docker.internal` và port là `3306`. Nếu chạy FastAPI trực tiếp trên Windows, `database.py` tự nạp `.env` và dùng `DB_HOST=127.0.0.1`, `DB_PORT=3306`; mỗi service chọn schema mặc định riêng.
 
 Mở http://localhost:8080. OpenAPI: http://localhost:8001/docs đến http://localhost:8005/docs. Kiểm tra kết nối database tại `/health/ready` trên từng cổng, ví dụ http://localhost:8001/health/ready. Dừng bằng Ctrl+C; chạy nền với `docker compose up --build -d`.
 
@@ -29,7 +29,7 @@ Mở http://localhost:8080. OpenAPI: http://localhost:8001/docs đến http://lo
 - `frontend/`: trang chủ khởi tạo.
 
 ## Trạng thái khung
-- Các service kết nối đúng schema bằng SQLAlchemy/PyMySQL; dependency `get_db()` sẵn sàng để inject session vào router. Model và API nghiệp vụ sẽ được bổ sung ở task tiếp theo.
+- Mỗi service có package `routers`, `schemas` và `models`; SQLAlchemy model khớp các bảng nền trong schema riêng. Dependency `get_db()` sẵn sàng để inject session vào router.
 - `GET /health` kiểm tra service; `GET /health/ready` kiểm tra cả kết nối MySQL. Đăng nhập, sản phẩm, đặt hàng, kho và thanh toán chưa triển khai.
 - Các route NGINX là tiền tố dự kiến theo tài liệu.
 - Compose chuyển thông tin user/password từ `.env` vào các service. Hiện dùng `root` để tiện phát triển local; nên tạo user database riêng và giới hạn quyền trước khi triển khai dùng chung.
