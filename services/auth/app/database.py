@@ -13,7 +13,7 @@ def _database_url() -> URL:
         username=os.getenv("DB_USER", "root"),
         password=os.getenv("DB_PASSWORD", "root"),
         host=os.getenv("DB_HOST", "127.0.0.1"),
-        port=int(os.getenv("DB_PORT", "3307")),
+        port=int(os.getenv("DB_PORT", "3306")),
         database=os.getenv("DB_NAME", "auth_db"),
         query={"charset": "utf8mb4"},
     )
