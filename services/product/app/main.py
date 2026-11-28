@@ -1,21 +1,7 @@
-from fastapi import FastAPI, HTTPException
-from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from fastapi import FastAPI
 
-from app.database import engine
+from app import models as _models  # noqa: F401 - register model metadata
+from app.routers.health import router as health_router
 
-app = FastAPI(title="product Service", version="0.1.0")
-
-@app.get("/health", tags=["health"])
-def health():
-    return {"success": True, "code": "OK", "message": "service is healthy", "data": {"service": "product", "database": "product_db"}}
-
-
-@app.get("/health/ready", tags=["health"])
-def readiness():
-    try:
-        with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
-    except SQLAlchemyError as exc:
-        raise HTTPException(status_code=503, detail="MySQL connection is unavailable") from exc
-    return {"success": True, "code": "READY", "message": "service and database are ready", "data": {"service": "product", "database": "product_db"}}
+app = FastAPI(title="Product Service", version="0.1.0")
+app.include_router(health_router)
