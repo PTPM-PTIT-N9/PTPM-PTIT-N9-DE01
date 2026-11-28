@@ -5,23 +5,31 @@ Bộ khung khởi tạo theo SRS, báo cáo và bảng task của nhóm: NGINX G
 ## Công nghệ
 Python 3.11+, FastAPI, Uvicorn, MySQL 8.0, NGINX, HTML/CSS/JavaScript.
 
-## Chạy bằng Docker Compose
-Cần Docker Desktop đang chạy. Tại thư mục gốc:
+## Chạy với MySQL cài trên Windows
+
+Khởi động dịch vụ MySQL Server trên Windows trước. Trong MySQL Workbench, mở và chạy `database/init.sql` để tạo 5 schema cùng các bảng. Cấu hình `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` trong `.env` theo MySQL của bạn.
+
+## Chạy các service bằng Docker Compose
+
+Cần Docker Desktop và MySQL Server trên Windows đang chạy. Compose chỉ khởi động 5 FastAPI service cùng NGINX; các service kết nối tới máy Windows qua `host.docker.internal:3306`.
 
 ```powershell
 docker compose up --build
 ```
 
-Mở http://localhost:8080. OpenAPI: http://localhost:8001/docs đến http://localhost:8005/docs. Dừng bằng Ctrl+C; chạy nền với `docker compose up --build -d`.
+Cấu hình nằm trong `.env` (mẫu ở `.env.example`). Compose đọc `MYSQL_ROOT_PASSWORD` cho MySQL và truyền cấu hình kết nối đến từng service. Nếu chạy FastAPI trực tiếp trên Windows, `database.py` tự nạp `.env` và dùng `DB_HOST=127.0.0.1`, `DB_PORT=3307`; từng service chọn schema mặc định riêng.
+
+Mở http://localhost:8080. OpenAPI: http://localhost:8001/docs đến http://localhost:8005/docs. Kiểm tra kết nối database tại `/health/ready` trên từng cổng, ví dụ http://localhost:8001/health/ready. Dừng bằng Ctrl+C; chạy nền với `docker compose up --build -d`.
 
 ## Thư mục
-- `services/{auth,product,inventory,order,payment}`: ứng dụng FastAPI độc lập.
+- `services/{auth,product,inventory,order,payment}`: ứng dụng FastAPI độc lập, mỗi service có cấu hình kết nối SQLAlchemy riêng trong `app/database.py`.
 - `gateway/nginx.conf`: định tuyến API và phục vụ web tĩnh.
-- `database/init.sql`: tạo 5 schema.
+- `database/init.sql`: chạy trong MySQL Workbench để tạo 5 schema và bảng nghiệp vụ nền.
+- `docs/architecture.md`: sơ đồ SOA, quyền sở hữu dữ liệu và luồng đặt hàng.
 - `frontend/`: trang chủ khởi tạo.
 
 ## Trạng thái khung
-- Chưa có bảng nghiệp vụ hoặc ORM model.
-- Mỗi service chỉ cung cấp `GET /health`; đăng nhập, sản phẩm, đặt hàng, kho và thanh toán chưa triển khai.
+- Các service kết nối đúng schema bằng SQLAlchemy/PyMySQL; dependency `get_db()` sẵn sàng để inject session vào router. Model và API nghiệp vụ sẽ được bổ sung ở task tiếp theo.
+- `GET /health` kiểm tra service; `GET /health/ready` kiểm tra cả kết nối MySQL. Đăng nhập, sản phẩm, đặt hàng, kho và thanh toán chưa triển khai.
 - Các route NGINX là tiền tố dự kiến theo tài liệu.
-- MySQL đang dùng mật khẩu local mặc định `root`; đổi trước khi triển khai dùng chung.
+- Compose chuyển thông tin user/password từ `.env` vào các service. Hiện dùng `root` để tiện phát triển local; nên tạo user database riêng và giới hạn quyền trước khi triển khai dùng chung.
