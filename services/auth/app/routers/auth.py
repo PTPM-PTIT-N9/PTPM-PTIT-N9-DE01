@@ -8,7 +8,9 @@ from passlib.context import CryptContext
 from app.database import get_db
 from app.models.user import User
 from app.schemas.response import ApiResponse
+from app.schemas.token import AccessTokenData, LoginRequest
 from app.schemas.user import UserPublic, UserRegister
+from app.security import create_access_token
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -64,4 +66,48 @@ def register(payload: UserRegister, db: Session = Depends(get_db)):
         code="USER_REGISTERED",
         message="Đăng ký tài khoản thành công",
         data=UserPublic.model_validate(user),
+    )
+
+
+@router.post(
+    "/login",
+    response_model=ApiResponse[AccessTokenData],
+    responses={401: {"description": "Thông tin đăng nhập không chính xác"}, 403: {"description": "Tài khoản đã bị khóa"}},
+)
+def login(payload: LoginRequest, db: Session = Depends(get_db)):
+    email = str(payload.email).lower()
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None or not password_context.verify(payload.password, user.password_hash):
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={
+                "success": False,
+                "code": "INVALID_CREDENTIALS",
+                "message": "Email hoặc mật khẩu không chính xác",
+                "data": None,
+            },
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not user.is_active:
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={
+                "success": False,
+                "code": "ACCOUNT_DISABLED",
+                "message": "Tài khoản đã bị khóa",
+                "data": None,
+            },
+        )
+
+    token, expires_in = create_access_token(
+        user_id=user.id,
+        email=user.email,
+        role=user.role,
+    )
+    return ApiResponse(
+        success=True,
+        code="LOGIN_SUCCESS",
+        message="Đăng nhập thành công",
+        data=AccessTokenData(access_token=token, expires_in=expires_in),
     )
