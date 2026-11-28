@@ -21,6 +21,8 @@ Cấu hình nằm trong `.env` (mẫu ở `.env.example`). Compose truyền `DB_
 
 Mở http://localhost:8080. OpenAPI: http://localhost:8001/docs đến http://localhost:8005/docs. Kiểm tra kết nối database tại `/health/ready` trên từng cổng, ví dụ http://localhost:8001/health/ready. Dừng bằng Ctrl+C; chạy nền với `docker compose up --build -d`.
 
+Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users` tới Auth, `/categories` và `/products` tới Product, `/inventories` tới Inventory, `/carts`, `/orders`, `/vouchers` tới Order, và `/payments` tới Payment. Các API có rate limit 10 request/giây mỗi IP (burst 20); CORS cho các origin localhost để hỗ trợ phát triển giao diện.
+
 ## Thư mục
 - `services/{auth,product,inventory,order,payment}`: ứng dụng FastAPI độc lập, mỗi service có cấu hình kết nối SQLAlchemy riêng trong `app/database.py`.
 - `gateway/nginx.conf`: định tuyến API và phục vụ web tĩnh.
