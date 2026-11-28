@@ -1,6 +1,6 @@
 # Hệ thống Quản lý Bán hàng và Đặt hàng Trực tuyến SOA
 
-Bộ khung khởi tạo theo SRS, báo cáo và bảng task của nhóm: NGINX Gateway, 5 dịch vụ FastAPI và 5 schema MySQL độc lập theo Database-per-Service. Các API hiện có health check; nghiệp vụ sẽ được bổ sung theo danh sách task.
+Bộ khung khởi tạo theo SRS, báo cáo và bảng task của nhóm: NGINX Gateway, 5 dịch vụ FastAPI và 5 schema MySQL độc lập theo Database-per-Service. Auth Service đã có API đăng ký khách hàng; các nghiệp vụ khác sẽ được bổ sung theo danh sách task.
 
 ## Công nghệ
 Python 3.11+, FastAPI, Uvicorn, MySQL 8.0, NGINX, HTML/CSS/JavaScript.
@@ -21,6 +21,21 @@ Cấu hình nằm trong `.env` (mẫu ở `.env.example`). Compose truyền `DB_
 
 Mở http://localhost:8080. OpenAPI: http://localhost:8001/docs đến http://localhost:8005/docs. Kiểm tra kết nối database tại `/health/ready` trên từng cổng, ví dụ http://localhost:8001/health/ready. Dừng bằng Ctrl+C; chạy nền với `docker compose up --build -d`.
 
+## Đăng ký khách hàng (Task 04)
+
+`POST http://localhost:8080/api/v1/auth/register` nhận JSON:
+
+```json
+{
+  "email": "khach@example.com",
+  "password": "MatKhau123!",
+  "full_name": "Nguyen Van A",
+  "phone": "0912345678"
+}
+```
+
+Email được chuẩn hóa chữ thường; email trùng trả `409`; số điện thoại Việt Nam phải có đúng 10 chữ số và bắt đầu bằng `0`; mật khẩu phải dài ít nhất 8 ký tự và được băm bằng bcrypt. API trả thông tin hồ sơ, không trả password/hash.
+
 Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users` tới Auth, `/categories` và `/products` tới Product, `/inventories` tới Inventory, `/carts`, `/orders`, `/vouchers` tới Order, và `/payments` tới Payment. Các API có rate limit 10 request/giây mỗi IP (burst 20); CORS cho các origin localhost để hỗ trợ phát triển giao diện.
 
 ## Thư mục
@@ -32,6 +47,6 @@ Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users
 
 ## Trạng thái khung
 - Mỗi service có package `routers`, `schemas` và `models`; SQLAlchemy model khớp các bảng nền trong schema riêng. Dependency `get_db()` sẵn sàng để inject session vào router.
-- `GET /health` kiểm tra service; `GET /health/ready` kiểm tra cả kết nối MySQL. Đăng nhập, sản phẩm, đặt hàng, kho và thanh toán chưa triển khai.
+- `GET /health` kiểm tra service; `GET /health/ready` kiểm tra cả kết nối MySQL. Đăng ký tài khoản đã triển khai; đăng nhập, sản phẩm, đặt hàng, kho và thanh toán chưa triển khai.
 - Các route NGINX là tiền tố dự kiến theo tài liệu.
 - Compose chuyển thông tin user/password từ `.env` vào các service. Hiện dùng `root` để tiện phát triển local; nên tạo user database riêng và giới hạn quyền trước khi triển khai dùng chung.
