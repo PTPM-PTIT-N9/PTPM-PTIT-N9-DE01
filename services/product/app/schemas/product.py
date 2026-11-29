@@ -63,3 +63,28 @@ class ProductPage(BaseModel):
     page: int
     page_size: int
     total_pages: int
+
+
+class ProductBatchRequest(BaseModel):
+    product_ids: list[int] = Field(min_length=1, max_length=100)
+
+    @field_validator("product_ids")
+    @classmethod
+    def validate_and_deduplicate_ids(cls, values: list[int]) -> list[int]:
+        if any(product_id <= 0 for product_id in values):
+            raise ValueError("product_ids phải chứa các số nguyên dương")
+        return list(dict.fromkeys(values))
+
+
+class ProductBatchItem(ORMModel):
+    id: int
+    category_id: int
+    sku: str
+    name: str
+    price: Decimal
+    status: str
+
+
+class ProductBatchData(BaseModel):
+    products: list[ProductBatchItem]
+    missing_ids: list[int]
