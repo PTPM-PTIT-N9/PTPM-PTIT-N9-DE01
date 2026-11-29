@@ -148,6 +148,22 @@ http://localhost:8080/api/v1/products?keyword=water&category_id=1&min_price=5000
 
 Response chuẩn nằm trong `data`: `items`, `total`, `page`, `page_size`, `total_pages`. Mặc định chỉ trả sản phẩm `ACTIVE`; Manager có thể thêm `include_inactive=true` để xem cả sản phẩm đã ngừng kinh doanh.
 
+## Tra cứu giá và trạng thái nhiều sản phẩm (Task 11)
+
+Order Service dùng `POST /api/v1/products/batch` để lấy dữ liệu mới nhất từ Product Service trước khi xử lý đơn hàng. Endpoint yêu cầu Bearer token. Gửi tối đa 100 ID dương tính; ID trùng lặp được loại bỏ. Sản phẩm được trả theo thứ tự ID yêu cầu, gồm cả sản phẩm `INACTIVE` để Order Service có thể từ chối sản phẩm ngừng kinh doanh. ID không tồn tại được liệt kê trong `missing_ids`.
+
+```http
+POST http://localhost:8080/api/v1/products/batch
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+```json
+{"product_ids": [1, 2, 999]}
+```
+
+Response có `data.products` (các trường `id`, `category_id`, `sku`, `name`, `price`, `status`) và `data.missing_ids`. Mảng rỗng, ID không dương hoặc hơn 100 ID sẽ bị từ chối với lỗi validation `422`.
+
 Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users` tới Auth, `/categories` và `/products` tới Product, `/inventories` tới Inventory, `/carts`, `/orders`, `/vouchers` tới Order, và `/payments` tới Payment. Các API có rate limit 10 request/giây mỗi IP (burst 20); CORS cho các origin localhost để hỗ trợ phát triển giao diện.
 
 ## Thư mục
@@ -157,8 +173,7 @@ Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users
 - `docs/architecture.md`: sơ đồ SOA, quyền sở hữu dữ liệu và luồng đặt hàng.
 - `frontend/`: trang chủ khởi tạo.
 
-## Trạng thái khung
-- Mỗi service có package `routers`, `schemas` và `models`; SQLAlchemy model khớp các bảng nền trong schema riêng. Dependency `get_db()` sẵn sàng để inject session vào router.
-- `GET /health` kiểm tra service; `GET /health/ready` kiểm tra cả kết nối MySQL. Đăng ký, đăng nhập và dependency JWT/RBAC đã triển khai; quản lý sản phẩm, đặt hàng, kho và thanh toán chưa triển khai.
-- Các route NGINX là tiền tố dự kiến theo tài liệu.
-- Compose chuyển thông tin user/password từ `.env` vào các service. Hiện dùng `root` để tiện phát triển local; nên tạo user database riêng và giới hạn quyền trước khi triển khai dùng chung.
+## Trạng thái dự án
+- Các service FastAPI tách theo Auth, Product, Inventory, Order và Payment; NGINX làm API Gateway và phục vụ giao diện web.
+- `GET /health` kiểm tra service; `GET /health/ready` kiểm tra cả kết nối MySQL. Auth/JWT/RBAC, danh mục và sản phẩm (bao gồm tìm kiếm, phân trang và tra cứu hàng loạt), cùng một số luồng kho/đơn hàng/thanh toán được triển khai theo từng task.
+- Compose lấy cấu hình kết nối MySQL từ `.env`. Hiện `root` được dùng cho phát triển local; khi chia sẻ hoặc triển khai nên dùng tài khoản DB riêng với quyền giới hạn.

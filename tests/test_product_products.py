@@ -18,12 +18,12 @@ for module_name in list(sys.modules):
         del sys.modules[module_name]
 
 from app.database import Base
-from app.dependencies.auth import CurrentUser
+from app.dependencies.auth import CurrentUser, get_current_user
 from app.main import app
 from app.models.product import Category, Product
 from app.routers import products as product_router_module
-from app.routers.products import create_product, delete_product, get_product, list_products, update_product
-from app.schemas.product import ProductCreate, ProductUpdate
+from app.routers.products import create_product, delete_product, get_product, get_products_batch, list_products, update_product
+from app.schemas.product import ProductCreate, ProductBatchRequest, ProductUpdate
 
 
 class ProductApiTask09Tests(unittest.TestCase):
@@ -229,6 +229,33 @@ class ProductApiTask09Tests(unittest.TestCase):
             )
         self.assertEqual(error.exception.status_code, 422)
 
+    def test_batch_lookup_returns_current_price_status_and_missing_ids(self):
+        self.session.add_all(
+            [
+                Product(category_id=self.category.id, sku="BATCH-1", name="Batch Active", price=Decimal("19.50"), status="ACTIVE"),
+                Product(category_id=self.category.id, sku="BATCH-2", name="Batch Inactive", price=Decimal("25.00"), status="INACTIVE"),
+            ]
+        )
+        self.session.commit()
+
+        result = get_products_batch(
+            ProductBatchRequest(product_ids=[2, 1, 999]), self.manager, self.session
+        )
+
+        self.assertEqual(result.code, "PRODUCT_BATCH_RETRIEVED")
+        self.assertEqual([item.id for item in result.data.products], [2, 1])
+        self.assertEqual(result.data.products[0].price, Decimal("25.00"))
+        self.assertEqual(result.data.products[0].status, "INACTIVE")
+        self.assertEqual(result.data.missing_ids, [999])
+
+    def test_batch_request_validates_and_deduplicates_ids(self):
+        request = ProductBatchRequest(product_ids=[4, 4, 5])
+        self.assertEqual(request.product_ids, [4, 5])
+        with self.assertRaises(ValidationError):
+            ProductBatchRequest(product_ids=[1, 0])
+        with self.assertRaises(ValidationError):
+            ProductBatchRequest(product_ids=[])
+
     def test_product_validation_rejects_invalid_price_and_sku(self):
         with self.assertRaises(ValidationError):
             ProductCreate(**self.payload(price="-1"))
@@ -243,9 +270,15 @@ class ProductApiTask09Tests(unittest.TestCase):
         }
         self.assertIn(("/api/v1/products", "GET"), registered)
         self.assertIn(("/api/v1/products", "POST"), registered)
+        self.assertIn(("/api/v1/products/batch", "POST"), registered)
         self.assertIn(("/api/v1/products/{product_id}", "GET"), registered)
         self.assertIn(("/api/v1/products/{product_id}", "PUT"), registered)
         self.assertIn(("/api/v1/products/{product_id}", "DELETE"), registered)
+        batch_route = next(
+            route for route in app.routes
+            if route.path == "/api/v1/products/batch" and "POST" in route.methods
+        )
+        self.assertIn(get_current_user, [dependency.call for dependency in batch_route.dependant.dependencies])
 
 
 if __name__ == "__main__":

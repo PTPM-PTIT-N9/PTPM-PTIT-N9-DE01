@@ -11,9 +11,23 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies.auth import CurrentUser, bearer_scheme, get_optional_current_user, require_manager
+from app.dependencies.auth import (
+    CurrentUser,
+    bearer_scheme,
+    get_current_user,
+    get_optional_current_user,
+    require_manager,
+)
 from app.models.product import Category, Product
-from app.schemas.product import ProductCreate, ProductPage, ProductPublic, ProductUpdate
+from app.schemas.product import (
+    ProductBatchData,
+    ProductBatchItem,
+    ProductBatchRequest,
+    ProductCreate,
+    ProductPage,
+    ProductPublic,
+    ProductUpdate,
+)
 from app.schemas.response import ApiResponse
 
 router = APIRouter(prefix="/api/v1/products", tags=["products"])
@@ -109,6 +123,34 @@ def list_products(
             page_size=page_size,
             total_pages=math.ceil(total / page_size) if total else 0,
         ),
+    )
+
+
+@router.post(
+    "/batch",
+    response_model=ApiResponse[ProductBatchData],
+    responses={401: {"description": "Bearer token is required or invalid"}},
+)
+def get_products_batch(
+    payload: ProductBatchRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    products_by_id = {
+        product.id: product
+        for product in db.scalars(select(Product).where(Product.id.in_(payload.product_ids))).all()
+    }
+    products = [
+        ProductBatchItem.model_validate(products_by_id[product_id])
+        for product_id in payload.product_ids
+        if product_id in products_by_id
+    ]
+    missing_ids = [product_id for product_id in payload.product_ids if product_id not in products_by_id]
+    return ApiResponse(
+        success=True,
+        code="PRODUCT_BATCH_RETRIEVED",
+        message="Lấy thông tin sản phẩm hàng loạt thành công",
+        data=ProductBatchData(products=products, missing_ids=missing_ids),
     )
 
 
