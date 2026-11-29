@@ -44,6 +44,38 @@ Email được chuẩn hóa chữ thường; email trùng trả `409`; số đi�
 
 Đăng nhập tại `POST http://localhost:8080/api/v1/auth/login` với JSON `{"email":"khach@example.com","password":"MatKhau123!"}`. Thông tin hợp lệ trả JWT Bearer có claim `user_id`, `email`, `role`, `iat`, `exp`; sai thông tin trả `401`, tài khoản bị khóa trả `403`. Secret ký JWT và thời hạn 60 phút được cấu hình qua `.env` (`JWT_SECRET_KEY`, `JWT_ALGORITHM`, `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`).
 
+### Tài khoản mẫu Auth
+
+Sau khi chạy `database/init.sql`, mở `database/seed.sql` trong MySQL Workbench và thực thi. Có thể chạy lại để đặt lại thông tin hai tài khoản mẫu; script cũng xóa hai email mẫu cũ `*.demo@example.com`.
+
+| Vai trò | Email | Mật khẩu |
+| --- | --- | --- |
+| CUSTOMER | `customer@gmail.com` | `123456789` |
+| ADMIN | `admin@gmail.com` | `123456789` |
+
+Đây là tài khoản demo local; mật khẩu được lưu dưới dạng bcrypt hash. Không dùng tài khoản/mật khẩu mẫu ngoài môi trường phát triển.
+
+## Xác thực JWT và phân quyền (Task 06)
+
+Cả 5 service có `app.dependencies.auth.get_current_user` và `require_admin`. Gắn dependency vào endpoint để bắt buộc Bearer token hoặc giới hạn Admin:
+
+```python
+from fastapi import Depends
+from app.dependencies.auth import CurrentUser, get_current_user, require_admin
+
+@router.get("/private")
+def private_route(user: CurrentUser = Depends(get_current_user)):
+    return {"user_id": user.user_id, "role": user.role}
+
+@router.post("/admin-only")
+def admin_route(user: CurrentUser = Depends(require_admin)):
+    return {"message": "admin access granted"}
+```
+
+Thiếu token, token sai chữ ký/hết hạn hoặc claim không hợp lệ trả `401`; token hợp lệ nhưng không có role `ADMIN` trả `403`. Mỗi máy tạo secret riêng trong `.env`; các service cùng một máy đọc chung key để xác minh token.
+
+Để thử ngay trong Auth Service, dùng `GET /api/v1/auth/me` để kiểm tra token và `GET /api/v1/auth/admin-check` để kiểm tra quyền Admin. Hai route này phục vụ kiểm chứng Task 06; khi có API nghiệp vụ thật, gắn dependency vào các route tương ứng.
+
 Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users` tới Auth, `/categories` và `/products` tới Product, `/inventories` tới Inventory, `/carts`, `/orders`, `/vouchers` tới Order, và `/payments` tới Payment. Các API có rate limit 10 request/giây mỗi IP (burst 20); CORS cho các origin localhost để hỗ trợ phát triển giao diện.
 
 ## Thư mục
@@ -55,6 +87,6 @@ Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users
 
 ## Trạng thái khung
 - Mỗi service có package `routers`, `schemas` và `models`; SQLAlchemy model khớp các bảng nền trong schema riêng. Dependency `get_db()` sẵn sàng để inject session vào router.
-- `GET /health` kiểm tra service; `GET /health/ready` kiểm tra cả kết nối MySQL. Đăng ký và đăng nhập đã triển khai; quản lý sản phẩm, đặt hàng, kho và thanh toán chưa triển khai.
+- `GET /health` kiểm tra service; `GET /health/ready` kiểm tra cả kết nối MySQL. Đăng ký, đăng nhập và dependency JWT/RBAC đã triển khai; quản lý sản phẩm, đặt hàng, kho và thanh toán chưa triển khai.
 - Các route NGINX là tiền tố dự kiến theo tài liệu.
 - Compose chuyển thông tin user/password từ `.env` vào các service. Hiện dùng `root` để tiện phát triển local; nên tạo user database riêng và giới hạn quyền trước khi triển khai dùng chung.

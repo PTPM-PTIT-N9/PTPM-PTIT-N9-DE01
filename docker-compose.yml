@@ -20,6 +20,8 @@ services:
       DB_NAME: product_db
       DB_USER: ${DB_USER:-root}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
   inventory-service:
     build: ./services/inventory
     ports: ["8003:8003"]
@@ -29,6 +31,8 @@ services:
       DB_NAME: inventory_db
       DB_USER: ${DB_USER:-root}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
   order-service:
     build: ./services/order
     ports: ["8004:8004"]
@@ -38,6 +42,8 @@ services:
       DB_NAME: order_db
       DB_USER: ${DB_USER:-root}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
   payment-service:
     build: ./services/payment
     ports: ["8005:8005"]
@@ -47,6 +53,8 @@ services:
       DB_NAME: payment_db
       DB_USER: ${DB_USER:-root}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
   gateway:
     image: nginx:1.27-alpine
     ports: ["8080:8080"]

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 
 from app.database import get_db
+from app.dependencies.auth import CurrentUser, get_current_user, require_admin
 from app.models.user import User
 from app.schemas.response import ApiResponse
 from app.schemas.token import AccessTokenData, LoginRequest
@@ -110,4 +111,24 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
         code="LOGIN_SUCCESS",
         message="Đăng nhập thành công",
         data=AccessTokenData(access_token=token, expires_in=expires_in),
+    )
+
+
+@router.get("/me", response_model=ApiResponse[CurrentUser])
+def get_my_token_identity(current_user: CurrentUser = Depends(get_current_user)):
+    return ApiResponse(
+        success=True,
+        code="AUTHENTICATED",
+        message="Token hợp lệ",
+        data=current_user,
+    )
+
+
+@router.get("/admin-check", response_model=ApiResponse[dict[str, str]])
+def admin_check(current_user: CurrentUser = Depends(require_admin)):
+    return ApiResponse(
+        success=True,
+        code="ADMIN_AUTHORIZED",
+        message="Tài khoản có quyền Admin",
+        data={"role": current_user.role},
     )
