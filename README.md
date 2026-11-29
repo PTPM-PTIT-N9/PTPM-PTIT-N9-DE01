@@ -25,6 +25,8 @@ docker compose up --build
 
 Cấu hình nằm trong `.env`. Compose truyền `DB_USER` và `DB_PASSWORD` vào từng service; Auth Service cũng nhận JWT key riêng của máy, thuật toán và thời hạn token. Bên trong container, host MySQL là `host.docker.internal:3306`. Nếu chạy FastAPI trực tiếp trên Windows, `database.py` tự nạp `.env` và dùng `DB_HOST=127.0.0.1`, `DB_PORT=3306`; mỗi service chọn schema mặc định riêng.
 
+ID chính của các bảng được MySQL tự tăng (`AUTO_INCREMENT`). Khi gọi API tạo mới, không gửi trường `id`; API trả về ID do database sinh. Các trường như `category_id`, `product_id`, `user_id` là ID của bản ghi liên quan nên vẫn cần gửi khi nghiệp vụ yêu cầu.
+
 Mở website qua Gateway tại http://localhost:8080. Gateway cũng nhận các API `/api/v1/...`; đây không phải cổng Swagger. Mỗi service có cổng và Swagger UI riêng:
 
 | Service | Cổng | Swagger UI |
@@ -103,7 +105,7 @@ Các API dưới đây đi qua Gateway `http://localhost:8080` và cần gửi `
 - `PATCH /api/v1/users/{user_id}/status`: chỉ Admin được dùng; body `{"is_active":false}` để khóa hoặc `{"is_active":true}` để mở khóa. Admin không thể tự khóa tài khoản của mình.
 - `PATCH /api/v1/users/{user_id}/role`: chỉ Admin được dùng; body `{"role":"MANAGER"}` để phân vai trò Manager hoặc `CUSTOMER` / `ADMIN`. Admin không thể tự đổi vai trò của mình.
 
-Khóa tài khoản ngăn đăng nhập mới; JWT đã cấp vẫn có hiệu lực cho đến khi hết hạn. Bộ kiểm thử chức năng hồ sơ và trạng thái tài khoản chạy bằng `python -m unittest discover -s tests -v` sau khi cài `services/auth/requirements.txt`.
+Khóa tài khoản ngăn đăng nhập mới; JWT đã cấp vẫn có hiệu lực cho đến khi hết hạn. Cài dependencies kiểm thử bằng `pip install -r tests/requirements.txt`, sau đó chạy `python -m unittest discover -s tests -v`.
 
 ## Quản lý danh mục sản phẩm (Task 08)
 
@@ -115,6 +117,26 @@ Product Service cung cấp các API qua Gateway `http://localhost:8080`:
 - `DELETE /api/v1/categories/{category_id}` để xóa danh mục.
 
 Các thao tác tạo/sửa/xóa cần Bearer token của Manager. Admin quản lý tài khoản/role và không có quyền nghiệp vụ Manager. Slug được chuẩn hóa chữ thường và chỉ nhận chữ không dấu, số, dấu gạch ngang; slug trùng trả `409`. Không xóa danh mục có sản phẩm `ACTIVE` (trả `400`); nếu vẫn còn sản phẩm `INACTIVE` tham chiếu thì cũng cần chuyển hoặc xóa sản phẩm trước do khóa ngoại. Chạy toàn bộ test bằng `python -m unittest discover -s tests -v`.
+
+## Quản lý sản phẩm (Task 09)
+
+Product Service cung cấp `GET /api/v1/products`, `GET /api/v1/products/{id}`, `POST /api/v1/products`, `PUT /api/v1/products/{id}` và `DELETE /api/v1/products/{id}`; các API cần Bearer token Manager. Tạo sản phẩm cần một `category_id` đang hoạt động. Body mẫu:
+
+```json
+{
+  "category_id": 1,
+  "sku": "SKU-001",
+  "name": "Nuoc suoi",
+  "description": "Nuoc tinh khiet",
+  "price": 12000.50,
+  "image_url": "https://example.com/water.png",
+  "status": "ACTIVE"
+}
+```
+
+Dữ liệu gồm `category_id`, `sku`, `name`, `description`, `price` (`DECIMAL(15,2)`), `image_url`, `status` (`ACTIVE` / `INACTIVE`). SKU được chuẩn hóa chữ hoa và phải duy nhất; danh mục phải tồn tại và đang hoạt động. `DELETE /api/v1/products/{id}` ngừng kinh doanh bằng cách chuyển sản phẩm sang `INACTIVE` để giữ tham chiếu lịch sử và tồn kho.
+
+Khi tạo sản phẩm, Product Service gọi `POST /api/v1/inventories/internal/initialize` trong Inventory Service, truyền tiếp Bearer token Manager. Inventory tạo bản ghi khả dụng `0`, đang giữ `0`; thao tác khởi tạo lặp lại không ghi đè lượng kho hiện có. Nếu Inventory Service không phản hồi thành công, Product Service trả `502` và bù trừ bằng cách xóa sản phẩm vừa tạo.
 
 Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users` tới Auth, `/categories` và `/products` tới Product, `/inventories` tới Inventory, `/carts`, `/orders`, `/vouchers` tới Order, và `/payments` tới Payment. Các API có rate limit 10 request/giây mỗi IP (burst 20); CORS cho các origin localhost để hỗ trợ phát triển giao diện.
 
