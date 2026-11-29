@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 from app.schemas.response import ORMModel
 
@@ -40,3 +40,42 @@ class UserPublic(ORMModel):
     role: str
     is_active: bool
     created_at: datetime
+
+
+class UserProfileUpdate(BaseModel):
+    phone: str | None = Field(default=None, pattern=r"^0[0-9]{9}$", min_length=10, max_length=10)
+    address: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("phone")
+    @classmethod
+    def normalize_phone(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
+
+    @field_validator("address")
+    @classmethod
+    def normalize_address(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = " ".join(value.split())
+        return normalized or None
+
+    @model_validator(mode="after")
+    def require_a_field(self):
+        if not self.model_fields_set:
+            raise ValueError("Cần cập nhật ít nhất một trường hồ sơ")
+        return self
+
+
+class UserProfile(ORMModel):
+    id: int
+    email: EmailStr
+    full_name: str
+    phone: str | None
+    address: str | None
+    role: str
+    is_active: bool
+    created_at: datetime
+
+
+class UserStatusUpdate(BaseModel):
+    is_active: bool
