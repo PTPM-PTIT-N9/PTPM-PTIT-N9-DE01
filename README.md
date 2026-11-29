@@ -76,6 +76,17 @@ Thiếu token, token sai chữ ký/hết hạn hoặc claim không hợp lệ tr
 
 Để thử ngay trong Auth Service, dùng `GET /api/v1/auth/me` để kiểm tra token và `GET /api/v1/auth/admin-check` để kiểm tra quyền Admin. Hai route này phục vụ kiểm chứng Task 06; khi có API nghiệp vụ thật, gắn dependency vào các route tương ứng.
 
+## Hồ sơ người dùng và khóa tài khoản (Task 07)
+
+Các API dưới đây đi qua Gateway `http://localhost:8080` và cần gửi `Authorization: Bearer <access_token>`:
+
+- `GET /api/v1/users/profile`: xem hồ sơ của tài khoản trong token.
+- `PUT /api/v1/users/profile`: cập nhật `phone` (10 chữ số bắt đầu bằng `0`) và/hoặc `address`. Ví dụ body: `{"phone":"0912345678","address":"12 Nguyen Trai, Quan 1"}`. Gửi `null` cho `address` để xóa địa chỉ.
+- `GET /api/v1/users`: chỉ Admin được xem danh sách người dùng; hỗ trợ `skip` và `limit` (tối đa 100 bản ghi), không trả password/hash.
+- `PATCH /api/v1/users/{user_id}/status`: chỉ Admin được dùng; body `{"is_active":false}` để khóa hoặc `{"is_active":true}` để mở khóa. Admin không thể tự khóa tài khoản của mình.
+
+Khóa tài khoản ngăn đăng nhập mới; JWT đã cấp vẫn có hiệu lực cho đến khi hết hạn. Bộ kiểm thử chức năng hồ sơ và trạng thái tài khoản chạy bằng `python -m unittest discover -s tests -v` sau khi cài `services/auth/requirements.txt`.
+
 Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users` tới Auth, `/categories` và `/products` tới Product, `/inventories` tới Inventory, `/carts`, `/orders`, `/vouchers` tới Order, và `/payments` tới Payment. Các API có rate limit 10 request/giây mỗi IP (burst 20); CORS cho các origin localhost để hỗ trợ phát triển giao diện.
 
 ## Thư mục
