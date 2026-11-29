@@ -55,3 +55,11 @@ class ProductPublic(ORMModel):
     image_url: str | None
     status: str
     created_at: datetime
+
+
+class ProductPage(BaseModel):
+    items: list[ProductPublic]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int

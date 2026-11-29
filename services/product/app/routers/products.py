@@ -1,16 +1,19 @@
 import os
+import math
+from decimal import Decimal
+from typing import Literal
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies.auth import CurrentUser, bearer_scheme, require_manager
+from app.dependencies.auth import CurrentUser, bearer_scheme, get_optional_current_user, require_manager
 from app.models.product import Category, Product
-from app.schemas.product import ProductCreate, ProductPublic, ProductUpdate
+from app.schemas.product import ProductCreate, ProductPage, ProductPublic, ProductUpdate
 from app.schemas.response import ApiResponse
 
 router = APIRouter(prefix="/api/v1/products", tags=["products"])
@@ -52,27 +55,72 @@ def _create_inventory_record(product_id: int, credentials: HTTPAuthorizationCred
         ) from exc
 
 
-@router.get("", response_model=ApiResponse[list[ProductPublic]])
+@router.get("", response_model=ApiResponse[ProductPage])
 def list_products(
-    current_user: CurrentUser = Depends(require_manager),
+    keyword: str | None = Query(default=None, max_length=200),
+    category_id: int | None = Query(default=None, gt=0),
+    min_price: Decimal | None = Query(default=None, ge=0, max_digits=15, decimal_places=2),
+    max_price: Decimal | None = Query(default=None, ge=0, max_digits=15, decimal_places=2),
+    sort_by: Literal["created_at", "name", "price", "sku"] = Query(default="created_at"),
+    sort_order: Literal["asc", "desc"] = Query(default="desc"),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    include_inactive: bool = Query(default=False),
+    current_user: CurrentUser | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    products = db.scalars(select(Product).order_by(Product.id)).all()
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="min_price không được lớn hơn max_price")
+    if include_inactive and (current_user is None or current_user.role != "MANAGER"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Manager role is required")
+
+    conditions = []
+    if not include_inactive:
+        conditions.append(Product.status == "ACTIVE")
+    normalized_keyword = keyword.strip() if keyword else ""
+    if normalized_keyword:
+        pattern = f"%{normalized_keyword}%"
+        conditions.append(or_(Product.name.ilike(pattern), Product.sku.ilike(pattern)))
+    if category_id is not None:
+        conditions.append(Product.category_id == category_id)
+    if min_price is not None:
+        conditions.append(Product.price >= min_price)
+    if max_price is not None:
+        conditions.append(Product.price <= max_price)
+
+    total = db.scalar(select(func.count()).select_from(Product).where(*conditions)) or 0
+    sort_column = getattr(Product, sort_by)
+    order_expression = sort_column.asc() if sort_order == "asc" else sort_column.desc()
+    products = db.scalars(
+        select(Product)
+        .where(*conditions)
+        .order_by(order_expression, Product.id.asc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
     return ApiResponse(
         success=True,
         code="PRODUCTS_RETRIEVED",
         message="Lấy danh sách sản phẩm thành công",
-        data=[ProductPublic.model_validate(product) for product in products],
+        data=ProductPage(
+            items=[ProductPublic.model_validate(product) for product in products],
+            total=total,
+            page=page,
+            page_size=page_size,
+            total_pages=math.ceil(total / page_size) if total else 0,
+        ),
     )
 
 
 @router.get("/{product_id}", response_model=ApiResponse[ProductPublic])
 def get_product(
     product_id: int,
-    current_user: CurrentUser = Depends(require_manager),
+    current_user: CurrentUser | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     product = _get_product_or_404(product_id, db)
+    if product.status != "ACTIVE" and (current_user is None or current_user.role != "MANAGER"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy sản phẩm")
     return ApiResponse(
         success=True,
         code="PRODUCT_RETRIEVED",

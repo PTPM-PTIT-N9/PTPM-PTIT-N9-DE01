@@ -120,7 +120,7 @@ Các thao tác tạo/sửa/xóa cần Bearer token của Manager. Admin quản l
 
 ## Quản lý sản phẩm (Task 09)
 
-Product Service cung cấp `GET /api/v1/products`, `GET /api/v1/products/{id}`, `POST /api/v1/products`, `PUT /api/v1/products/{id}` và `DELETE /api/v1/products/{id}`; các API cần Bearer token Manager. Tạo sản phẩm cần một `category_id` đang hoạt động. Body mẫu:
+Product Service cung cấp `GET /api/v1/products`, `GET /api/v1/products/{id}`, `POST /api/v1/products`, `PUT /api/v1/products/{id}` và `DELETE /api/v1/products/{id}`. Hai API GET công khai sản phẩm đang hoạt động; các thao tác tạo/sửa/ngừng kinh doanh yêu cầu Bearer token Manager. Manager có thể yêu cầu xem cả sản phẩm ngừng kinh doanh. Tạo sản phẩm cần một `category_id` đang hoạt động. Body mẫu:
 
 ```json
 {
@@ -137,6 +137,16 @@ Product Service cung cấp `GET /api/v1/products`, `GET /api/v1/products/{id}`, 
 Dữ liệu gồm `category_id`, `sku`, `name`, `description`, `price` (`DECIMAL(15,2)`), `image_url`, `status` (`ACTIVE` / `INACTIVE`). SKU được chuẩn hóa chữ hoa và phải duy nhất; danh mục phải tồn tại và đang hoạt động. `DELETE /api/v1/products/{id}` ngừng kinh doanh bằng cách chuyển sản phẩm sang `INACTIVE` để giữ tham chiếu lịch sử và tồn kho.
 
 Khi tạo sản phẩm, Product Service gọi `POST /api/v1/inventories/internal/initialize` trong Inventory Service, truyền tiếp Bearer token Manager. Inventory tạo bản ghi khả dụng `0`, đang giữ `0`; thao tác khởi tạo lặp lại không ghi đè lượng kho hiện có. Nếu Inventory Service không phản hồi thành công, Product Service trả `502` và bù trừ bằng cách xóa sản phẩm vừa tạo.
+
+## Tìm kiếm, lọc và phân trang sản phẩm (Task 10)
+
+`GET /api/v1/products` hỗ trợ `keyword` (tìm trong tên hoặc SKU), `category_id`, `min_price`, `max_price`, `sort_by` (`created_at`, `name`, `price`, `sku`), `sort_order` (`asc` / `desc`), `page` và `page_size` (1–100). Ví dụ:
+
+```text
+http://localhost:8080/api/v1/products?keyword=water&category_id=1&min_price=5000&max_price=20000&sort_by=price&sort_order=asc&page=1&page_size=10
+```
+
+Response chuẩn nằm trong `data`: `items`, `total`, `page`, `page_size`, `total_pages`. Mặc định chỉ trả sản phẩm `ACTIVE`; Manager có thể thêm `include_inactive=true` để xem cả sản phẩm đã ngừng kinh doanh.
 
 Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users` tới Auth, `/categories` và `/products` tới Product, `/inventories` tới Inventory, `/carts`, `/orders`, `/vouchers` tới Order, và `/payments` tới Payment. Các API có rate limit 10 request/giây mỗi IP (burst 20); CORS cho các origin localhost để hỗ trợ phát triển giao diện.
 
