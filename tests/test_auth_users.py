@@ -9,13 +9,16 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services" / "auth"))
+for module_name in list(sys.modules):
+    if module_name == "app" or module_name.startswith("app."):
+        del sys.modules[module_name]
 
 from app.database import Base
 from app.dependencies.auth import CurrentUser
 from app.models.user import User
 from app.main import app
-from app.routers.users import get_profile, list_users, update_profile, update_user_status
-from app.schemas.user import UserProfileUpdate, UserStatusUpdate
+from app.routers.users import get_profile, list_users, update_profile, update_user_role, update_user_status
+from app.schemas.user import UserProfileUpdate, UserRoleUpdate, UserStatusUpdate
 
 
 class UserApiTask07Tests(unittest.TestCase):
@@ -89,6 +92,8 @@ class UserApiTask07Tests(unittest.TestCase):
         self.assertIn(("/api/v1/users/profile", "PUT"), registered)
         self.assertIn(("/api/v1/users", "GET"), registered)
         self.assertIn(("/api/v1/users/{user_id}/status", "PATCH"), registered)
+        self.assertIn(("/api/v1/users/{user_id}/role", "PATCH"), registered)
+        self.assertIn(("/api/v1/auth/manager-check", "GET"), registered)
 
     def test_profile_update_can_clear_address_but_rejects_invalid_phone(self):
         result = update_profile(
@@ -108,6 +113,18 @@ class UserApiTask07Tests(unittest.TestCase):
             self.customer.id, UserStatusUpdate(is_active=True), self.admin_identity, self.session
         )
         self.assertTrue(unlocked.data.is_active)
+
+    def test_admin_can_assign_manager_and_cannot_change_own_role(self):
+        result = update_user_role(
+            self.customer.id, UserRoleUpdate(role="MANAGER"), self.admin_identity, self.session
+        )
+        self.assertEqual(result.data.role, "MANAGER")
+
+        with self.assertRaises(HTTPException) as error:
+            update_user_role(
+                self.admin.id, UserRoleUpdate(role="MANAGER"), self.admin_identity, self.session
+            )
+        self.assertEqual(error.exception.status_code, 400)
 
     def test_admin_cannot_lock_own_account_and_missing_user_returns_404(self):
         with self.assertRaises(HTTPException) as error:

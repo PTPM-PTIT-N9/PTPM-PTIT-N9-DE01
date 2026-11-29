@@ -17,7 +17,7 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(String(20))
     address: Mapped[str | None] = mapped_column(Text)
     role: Mapped[str] = mapped_column(
-        Enum("CUSTOMER", "ADMIN", name="user_role"), nullable=False, default="CUSTOMER"
+        Enum("CUSTOMER", "MANAGER", "ADMIN", name="user_role"), nullable=False, default="CUSTOMER"
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(

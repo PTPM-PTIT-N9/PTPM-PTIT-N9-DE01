@@ -13,7 +13,7 @@ Mỗi thành viên clone dự án chạy một lần để tạo `.env` và JWT 
 powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 ```
 
-Mở `.env` để xem `JWT_SECRET_KEY` của máy đó; sửa `DB_PASSWORD` theo MySQL của mình. Script không ghi đè `.env` đã có. Khởi động dịch vụ MySQL Server trên Windows trước. Trong MySQL Workbench, mở và chạy `database/init.sql` để tạo 5 schema cùng các bảng.
+Mở `.env` để xem `JWT_SECRET_KEY` của máy đó; sửa `DB_PASSWORD` theo MySQL của mình. Script không ghi đè `.env` đã có. Khởi động dịch vụ MySQL Server trên Windows trước. Trong MySQL Workbench, mở và chạy `database/init.sql` để tạo 5 schema cùng các bảng. Nếu nâng cấp database đã tạo từ phiên bản trước, chạy thêm `database/migrations/001_add_manager_role.sql` để bổ sung role `MANAGER`.
 
 ## Chạy các service bằng Docker Compose
 
@@ -25,7 +25,17 @@ docker compose up --build
 
 Cấu hình nằm trong `.env`. Compose truyền `DB_USER` và `DB_PASSWORD` vào từng service; Auth Service cũng nhận JWT key riêng của máy, thuật toán và thời hạn token. Bên trong container, host MySQL là `host.docker.internal:3306`. Nếu chạy FastAPI trực tiếp trên Windows, `database.py` tự nạp `.env` và dùng `DB_HOST=127.0.0.1`, `DB_PORT=3306`; mỗi service chọn schema mặc định riêng.
 
-Mở http://localhost:8080. OpenAPI: http://localhost:8001/docs đến http://localhost:8005/docs. Kiểm tra kết nối database tại `/health/ready` trên từng cổng, ví dụ http://localhost:8001/health/ready. Dừng bằng Ctrl+C; chạy nền với `docker compose up --build -d`.
+Mở website qua Gateway tại http://localhost:8080. Gateway cũng nhận các API `/api/v1/...`; đây không phải cổng Swagger. Mỗi service có cổng và Swagger UI riêng:
+
+| Service | Cổng | Swagger UI |
+| --- | ---: | --- |
+| Auth | 8001 | http://localhost:8001/docs |
+| Product | 8002 | http://localhost:8002/docs |
+| Inventory | 8003 | http://localhost:8003/docs |
+| Order | 8004 | http://localhost:8004/docs |
+| Payment | 8005 | http://localhost:8005/docs |
+
+Ví dụ, thử API danh mục ở Product Service tại http://localhost:8002/docs hoặc gọi qua Gateway ở `http://localhost:8080/api/v1/categories`. Kiểm tra kết nối database tại `/health/ready` trên từng service, ví dụ http://localhost:8001/health/ready. Dừng bằng Ctrl+C; chạy nền với `docker compose up --build -d`.
 
 ## Đăng ký và đăng nhập (Tasks 04–05)
 
@@ -51,17 +61,20 @@ Sau khi chạy `database/init.sql`, mở `database/seed.sql` trong MySQL Workben
 | Vai trò | Email | Mật khẩu |
 | --- | --- | --- |
 | CUSTOMER | `customer@gmail.com` | `123456789` |
+| MANAGER | `manager@gmail.com` | `123456789` |
 | ADMIN | `admin@gmail.com` | `123456789` |
 
 Đây là tài khoản demo local; mật khẩu được lưu dưới dạng bcrypt hash. Không dùng tài khoản/mật khẩu mẫu ngoài môi trường phát triển.
 
+Hệ thống có ba vai trò riêng: `CUSTOMER` sử dụng chức năng mua hàng; `MANAGER` quản lý danh mục/sản phẩm; `ADMIN` quản lý tài khoản và phân quyền. Khi nâng cấp database cũ, chạy migration `database/migrations/001_add_manager_role.sql` trước `database/seed.sql` để thêm và tạo tài khoản Manager mẫu.
+
 ## Xác thực JWT và phân quyền (Task 06)
 
-Cả 5 service có `app.dependencies.auth.get_current_user` và `require_admin`. Gắn dependency vào endpoint để bắt buộc Bearer token hoặc giới hạn Admin:
+Cả 5 service có `app.dependencies.auth.get_current_user`, `require_manager` và `require_admin`. Customer dùng API dành cho người mua; Manager quản lý danh mục/sản phẩm; Admin quản lý tài khoản và vai trò. Các vai trò không tự kế thừa quyền của nhau.
 
 ```python
 from fastapi import Depends
-from app.dependencies.auth import CurrentUser, get_current_user, require_admin
+from app.dependencies.auth import CurrentUser, get_current_user, require_admin, require_manager
 
 @router.get("/private")
 def private_route(user: CurrentUser = Depends(get_current_user)):
@@ -70,11 +83,15 @@ def private_route(user: CurrentUser = Depends(get_current_user)):
 @router.post("/admin-only")
 def admin_route(user: CurrentUser = Depends(require_admin)):
     return {"message": "admin access granted"}
+
+@router.post("/manager-only")
+def manager_route(user: CurrentUser = Depends(require_manager)):
+    return {"message": "manager access granted"}
 ```
 
-Thiếu token, token sai chữ ký/hết hạn hoặc claim không hợp lệ trả `401`; token hợp lệ nhưng không có role `ADMIN` trả `403`. Mỗi máy tạo secret riêng trong `.env`; các service cùng một máy đọc chung key để xác minh token.
+Thiếu token, token sai chữ ký/hết hạn hoặc claim không hợp lệ trả `401`; token hợp lệ nhưng không có đúng role mà endpoint yêu cầu trả `403`. Mỗi máy tạo secret riêng trong `.env`; các service cùng một máy đọc chung key để xác minh token.
 
-Để thử ngay trong Auth Service, dùng `GET /api/v1/auth/me` để kiểm tra token và `GET /api/v1/auth/admin-check` để kiểm tra quyền Admin. Hai route này phục vụ kiểm chứng Task 06; khi có API nghiệp vụ thật, gắn dependency vào các route tương ứng.
+Để thử trong Auth Service, dùng `GET /api/v1/auth/me`, `/api/v1/auth/manager-check` hoặc `/api/v1/auth/admin-check` để kiểm tra role tương ứng.
 
 ## Hồ sơ người dùng và khóa tài khoản (Task 07)
 
@@ -84,8 +101,20 @@ Các API dưới đây đi qua Gateway `http://localhost:8080` và cần gửi `
 - `PUT /api/v1/users/profile`: cập nhật `phone` (10 chữ số bắt đầu bằng `0`) và/hoặc `address`. Ví dụ body: `{"phone":"0912345678","address":"12 Nguyen Trai, Quan 1"}`. Gửi `null` cho `address` để xóa địa chỉ.
 - `GET /api/v1/users`: chỉ Admin được xem danh sách người dùng; hỗ trợ `skip` và `limit` (tối đa 100 bản ghi), không trả password/hash.
 - `PATCH /api/v1/users/{user_id}/status`: chỉ Admin được dùng; body `{"is_active":false}` để khóa hoặc `{"is_active":true}` để mở khóa. Admin không thể tự khóa tài khoản của mình.
+- `PATCH /api/v1/users/{user_id}/role`: chỉ Admin được dùng; body `{"role":"MANAGER"}` để phân vai trò Manager hoặc `CUSTOMER` / `ADMIN`. Admin không thể tự đổi vai trò của mình.
 
 Khóa tài khoản ngăn đăng nhập mới; JWT đã cấp vẫn có hiệu lực cho đến khi hết hạn. Bộ kiểm thử chức năng hồ sơ và trạng thái tài khoản chạy bằng `python -m unittest discover -s tests -v` sau khi cài `services/auth/requirements.txt`.
+
+## Quản lý danh mục sản phẩm (Task 08)
+
+Product Service cung cấp các API qua Gateway `http://localhost:8080`:
+
+- `GET /api/v1/categories` và `GET /api/v1/categories/{category_id}` để xem danh mục.
+- `POST /api/v1/categories` để tạo; body gồm `name`, `slug`, có thể thêm `description`.
+- `PUT /api/v1/categories/{category_id}` để cập nhật `name`, `slug`, `description`, `is_active`.
+- `DELETE /api/v1/categories/{category_id}` để xóa danh mục.
+
+Các thao tác tạo/sửa/xóa cần Bearer token của Manager. Admin quản lý tài khoản/role và không có quyền nghiệp vụ Manager. Slug được chuẩn hóa chữ thường và chỉ nhận chữ không dấu, số, dấu gạch ngang; slug trùng trả `409`. Không xóa danh mục có sản phẩm `ACTIVE` (trả `400`); nếu vẫn còn sản phẩm `INACTIVE` tham chiếu thì cũng cần chuyển hoặc xóa sản phẩm trước do khóa ngoại. Chạy toàn bộ test bằng `python -m unittest discover -s tests -v`.
 
 Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users` tới Auth, `/categories` và `/products` tới Product, `/inventories` tới Inventory, `/carts`, `/orders`, `/vouchers` tới Order, và `/payments` tới Payment. Các API có rate limit 10 request/giây mỗi IP (burst 20); CORS cho các origin localhost để hỗ trợ phát triển giao diện.
 

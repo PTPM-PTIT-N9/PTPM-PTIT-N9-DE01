@@ -35,6 +35,16 @@ flowchart LR
 | Payment | 8005 | Giao dịch và trạng thái thanh toán | `payment_db` |
 | NGINX Gateway | 8080 | Phục vụ frontend, định tuyến API và giới hạn tần suất | Không có database |
 
+## Vai trò người dùng
+
+| Vai trò | Quyền chính |
+| --- | --- |
+| `CUSTOMER` | Dùng chức năng mua sắm và quản lý hồ sơ cá nhân |
+| `MANAGER` | Quản lý danh mục và nghiệp vụ sản phẩm |
+| `ADMIN` | Quản lý tài khoản, khóa/mở khóa và gán vai trò |
+
+Các vai trò được phân tách rõ; `ADMIN` không tự có quyền thao tác danh mục của `MANAGER`. Admin có thể phân role `MANAGER` cho tài khoản trong Auth Service.
+
 Mỗi database là schema riêng trong cùng một MySQL instance khi chạy local/đồ án. Ranh giới sở hữu dữ liệu vẫn theo service: không tạo foreign key hoặc truy vấn trực tiếp sang schema của service khác. ID từ service ngoài được lưu như tham chiếu logic. Order lưu snapshot tên và giá sản phẩm để lịch sử không đổi khi catalog thay đổi.
 
 ## Luồng đặt hàng dự kiến

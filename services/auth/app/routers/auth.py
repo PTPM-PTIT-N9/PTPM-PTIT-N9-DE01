@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 
 from app.database import get_db
-from app.dependencies.auth import CurrentUser, get_current_user, require_admin
+from app.dependencies.auth import CurrentUser, get_current_user, require_admin, require_manager
 from app.models.user import User
 from app.schemas.response import ApiResponse
 from app.schemas.token import AccessTokenData, LoginRequest
@@ -130,5 +130,15 @@ def admin_check(current_user: CurrentUser = Depends(require_admin)):
         success=True,
         code="ADMIN_AUTHORIZED",
         message="Tài khoản có quyền Admin",
+        data={"role": current_user.role},
+    )
+
+
+@router.get("/manager-check", response_model=ApiResponse[dict[str, str]])
+def manager_check(current_user: CurrentUser = Depends(require_manager)):
+    return ApiResponse(
+        success=True,
+        code="MANAGER_AUTHORIZED",
+        message="Tài khoản có quyền Manager",
         data={"role": current_user.role},
     )

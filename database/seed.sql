@@ -1,5 +1,5 @@
 -- Demo-only Auth accounts. Run after database/init.sql.
--- Login password for both accounts: 123456789
+-- Login password for all three demo accounts: 123456789
 -- Never use these credentials outside local development.
 
 USE auth_db;
@@ -24,6 +24,14 @@ VALUES
     'Admin Demo',
     '0900000002',
     'ADMIN',
+    TRUE
+  ),
+  (
+    'manager@gmail.com',
+    '$2a$10$O1SrEy3KsgN0NQdQjaSU6OxjxDo0jf.j/e2goSwSEu4esz9i58dRm',
+    'Manager Demo',
+    '0900000003',
+    'MANAGER',
     TRUE
   )
 ON DUPLICATE KEY UPDATE

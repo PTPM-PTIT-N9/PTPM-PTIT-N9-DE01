@@ -20,7 +20,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 class CurrentUser(BaseModel):
     user_id: int
     email: str
-    role: Literal["CUSTOMER", "ADMIN"]
+    role: Literal["CUSTOMER", "MANAGER", "ADMIN"]
 
 
 def get_current_user(
@@ -57,5 +57,14 @@ def require_admin(current_user: CurrentUser = Depends(get_current_user)) -> Curr
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Administrator role is required",
+        )
+    return current_user
+
+
+def require_manager(current_user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    if current_user.role != "MANAGER":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Manager role is required",
         )
     return current_user
