@@ -70,6 +70,23 @@ class ProductApiTask09Tests(unittest.TestCase):
         data.update(overrides)
         return data
 
+    def search(self, **overrides):
+        params = {
+            "keyword": None,
+            "category_id": None,
+            "min_price": None,
+            "max_price": None,
+            "sort_by": "created_at",
+            "sort_order": "desc",
+            "page": 1,
+            "page_size": 20,
+            "include_inactive": False,
+            "current_user": None,
+            "db": self.session,
+        }
+        params.update(overrides)
+        return list_products(**params)
+
     @patch.object(product_router_module.httpx, "post")
     def test_create_initializes_inventory_over_httpx(self, post):
         response = Mock()
@@ -121,6 +138,7 @@ class ProductApiTask09Tests(unittest.TestCase):
         post.return_value = response
         created = create_product(ProductCreate(**self.payload()), self.credentials, self.manager, self.session)
         product_id = created.data.id
+        self.assertEqual(get_product(product_id, None, self.session).data.id, product_id)
 
         updated = update_product(
             product_id,
@@ -130,11 +148,86 @@ class ProductApiTask09Tests(unittest.TestCase):
         )
         self.assertEqual(updated.data.name, "Nuoc suoi 500ml")
         self.assertEqual(get_product(product_id, self.manager, self.session).data.price, Decimal("13000.00"))
-        self.assertEqual(len(list_products(self.manager, self.session).data), 1)
+        listed = self.search()
+        self.assertEqual(listed.data.total, 1)
 
         deleted = delete_product(product_id, self.manager, self.session)
         self.assertEqual(deleted.data.status, "INACTIVE")
         self.assertEqual(get_product(product_id, self.manager, self.session).data.status, "INACTIVE")
+        self.assertEqual(self.search().data.total, 0)
+        with self.assertRaises(HTTPException) as error:
+            get_product(product_id, None, self.session)
+        self.assertEqual(error.exception.status_code, 404)
+
+    def test_keyword_price_filters_sort_and_pagination(self):
+        self.session.add_all(
+            [
+                Product(category_id=self.category.id, sku="WATER-01", name="Water Bottle", price=Decimal("10.00"), status="ACTIVE"),
+                Product(category_id=self.category.id, sku="COFFEE-02", name="Coffee Cup", price=Decimal("20.00"), status="ACTIVE"),
+                Product(category_id=self.category.id, sku="TEA-03", name="Tea Mug", price=Decimal("30.00"), status="ACTIVE"),
+                Product(category_id=self.category.id, sku="OLD-04", name="Old Item", price=Decimal("15.00"), status="INACTIVE"),
+            ]
+        )
+        self.session.commit()
+
+        by_name = list_products(
+            keyword="water", category_id=self.category.id,
+            min_price=Decimal("5.00"), max_price=Decimal("15.00"),
+            sort_by="price", sort_order="asc", page=1, page_size=10,
+            include_inactive=False, current_user=None, db=self.session,
+        )
+        self.assertEqual(by_name.data.total, 1)
+        self.assertEqual(by_name.data.items[0].sku, "WATER-01")
+
+        by_sku = list_products(
+            keyword="coffee-02", category_id=None, min_price=None, max_price=None,
+            sort_by="created_at", sort_order="desc", page=1, page_size=10,
+            include_inactive=False, current_user=None, db=self.session,
+        )
+        self.assertEqual(by_sku.data.total, 1)
+        self.assertEqual(by_sku.data.items[0].name, "Coffee Cup")
+
+        page = list_products(
+            keyword=None, category_id=self.category.id,
+            min_price=Decimal("10.00"), max_price=Decimal("30.00"),
+            sort_by="price", sort_order="desc", page=1, page_size=2,
+            include_inactive=False, current_user=None, db=self.session,
+        )
+        self.assertEqual(page.data.total, 3)
+        self.assertEqual(page.data.total_pages, 2)
+        self.assertEqual([item.sku for item in page.data.items], ["TEA-03", "COFFEE-02"])
+
+    def test_only_manager_can_include_inactive_products(self):
+        self.session.add(
+            Product(category_id=self.category.id, sku="INACTIVE-01", name="Inactive item", price=Decimal("5.00"), status="INACTIVE")
+        )
+        self.session.commit()
+
+        with self.assertRaises(HTTPException) as error:
+            list_products(
+                keyword=None, category_id=None, min_price=None, max_price=None,
+                sort_by="created_at", sort_order="desc", page=1, page_size=20,
+                include_inactive=True, current_user=None, db=self.session,
+            )
+        self.assertEqual(error.exception.status_code, 403)
+
+        result = list_products(
+            keyword=None, category_id=None, min_price=None, max_price=None,
+            sort_by="created_at", sort_order="desc", page=1, page_size=20,
+            include_inactive=True, current_user=self.manager, db=self.session,
+        )
+        self.assertEqual(result.data.total, 1)
+        self.assertEqual(result.data.items[0].status, "INACTIVE")
+
+    def test_min_price_greater_than_max_price_returns_422(self):
+        with self.assertRaises(HTTPException) as error:
+            list_products(
+                keyword=None, category_id=None,
+                min_price=Decimal("20.00"), max_price=Decimal("10.00"),
+                sort_by="created_at", sort_order="desc", page=1, page_size=20,
+                include_inactive=False, current_user=None, db=self.session,
+            )
+        self.assertEqual(error.exception.status_code, 422)
 
     def test_product_validation_rejects_invalid_price_and_sku(self):
         with self.assertRaises(ValidationError):

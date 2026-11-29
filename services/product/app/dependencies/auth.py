@@ -33,6 +33,18 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    return _decode_credentials(credentials)
+
+
+def get_optional_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> CurrentUser | None:
+    if credentials is None:
+        return None
+    return _decode_credentials(credentials)
+
+
+def _decode_credentials(credentials: HTTPAuthorizationCredentials) -> CurrentUser:
     try:
         claims = jwt.decode(
             credentials.credentials,
