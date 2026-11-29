@@ -6,7 +6,7 @@ from app.database import get_db
 from app.dependencies.auth import CurrentUser, get_current_user, require_admin
 from app.models.user import User
 from app.schemas.response import ApiResponse
-from app.schemas.user import UserProfile, UserProfileUpdate, UserPublic, UserStatusUpdate
+from app.schemas.user import UserProfile, UserProfileUpdate, UserPublic, UserRoleUpdate, UserStatusUpdate
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
 
@@ -94,5 +94,32 @@ def update_user_status(
         success=True,
         code="USER_STATUS_UPDATED",
         message="Đã cập nhật trạng thái tài khoản",
+        data=UserPublic.model_validate(user),
+    )
+
+
+
+
+@router.patch("/{user_id}/role", response_model=ApiResponse[UserPublic])
+def update_user_role(
+    user_id: int,
+    payload: UserRoleUpdate,
+    current_user: CurrentUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    if user_id == current_user.user_id and payload.role != current_user.role:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Admin không thể tự thay đổi vai trò của mình",
+        )
+
+    user = _get_user_or_404(user_id, db)
+    user.role = payload.role
+    db.commit()
+    db.refresh(user)
+    return ApiResponse(
+        success=True,
+        code="USER_ROLE_UPDATED",
+        message="Đã cập nhật vai trò người dùng",
         data=UserPublic.model_validate(user),
     )
