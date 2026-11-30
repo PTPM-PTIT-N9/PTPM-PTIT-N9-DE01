@@ -8,6 +8,7 @@ from app.models.inventory import Inventory, InventoryLog
 from app.schemas.inventory import (
     InventoryDeductRequest,
     InventoryImportRequest,
+    InventoryLogPublic,
     InventoryPublic,
     InventoryReleaseRequest,
     InventoryReserveRequest,
@@ -15,6 +16,29 @@ from app.schemas.inventory import (
 from app.schemas.response import ApiResponse
 
 router = APIRouter(prefix="/api/v1/inventories", tags=["inventories"])
+
+
+@router.get("/{inventory_id}/logs", response_model=ApiResponse[list[InventoryLogPublic]])
+def get_inventory_logs(
+    inventory_id: int,
+    current_user: CurrentUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    inventory = db.get(Inventory, inventory_id)
+    if inventory is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy thông tin tồn kho")
+
+    logs = db.scalars(
+        select(InventoryLog)
+        .where(InventoryLog.inventory_id == inventory_id)
+        .order_by(InventoryLog.created_at.desc(), InventoryLog.id.desc())
+    ).all()
+    return ApiResponse(
+        success=True,
+        code="INVENTORY_LOGS_FOUND",
+        message="Inventory movement history retrieved successfully",
+        data=[InventoryLogPublic.model_validate(log) for log in logs],
+    )
 
 
 @router.get("", response_model=ApiResponse[InventoryPublic])

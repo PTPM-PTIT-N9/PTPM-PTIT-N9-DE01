@@ -39,3 +39,13 @@ class InventoryPublic(ORMModel):
     available_qty: int
     reserved_qty: int
     updated_at: datetime
+
+
+class InventoryLogPublic(ORMModel):
+    id: int
+    inventory_id: int
+    order_id: int | None
+    change_type: str
+    quantity: int
+    note: str | None
+    created_at: datetime
