@@ -21,6 +21,12 @@ class InventoryReserveRequest(BaseModel):
     order_id: int | None = Field(default=None, gt=0)
 
 
+class InventoryDeductRequest(BaseModel):
+    product_id: int = Field(gt=0)
+    quantity: int = Field(gt=0)
+    order_id: int = Field(gt=0)
+
+
 class InventoryPublic(ORMModel):
     id: int
     product_id: int
