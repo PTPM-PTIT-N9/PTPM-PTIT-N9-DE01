@@ -1,6 +1,6 @@
 # Hệ thống Quản lý Bán hàng và Đặt hàng Trực tuyến SOA
 
-Bộ khung khởi tạo theo SRS, báo cáo và bảng task của nhóm: NGINX Gateway, 5 dịch vụ FastAPI và 5 schema MySQL độc lập theo Database-per-Service. Auth Service đã có API đăng ký và đăng nhập; các nghiệp vụ khác sẽ được bổ sung theo danh sách task.
+Bộ khung theo SRS và bảng task của nhóm gồm NGINX Gateway, 5 dịch vụ FastAPI và 5 schema MySQL độc lập theo Database-per-Service. Auth, Product, một số API Inventory và API giỏ hàng Order Service đã được triển khai theo từng task; các nghiệp vụ Order khác tiếp tục được bổ sung.
 
 ## Công nghệ
 Python 3.11+, FastAPI, Uvicorn, MySQL 8.0, NGINX, HTML/CSS/JavaScript.
@@ -163,6 +163,29 @@ Content-Type: application/json
 ```
 
 Response có `data.products` (các trường `id`, `category_id`, `sku`, `name`, `price`, `status`) và `data.missing_ids`. Mảng rỗng, ID không dương hoặc hơn 100 ID sẽ bị từ chối với lỗi validation `422`.
+
+## Quản lý giỏ hàng (Task 17)
+
+Các API giỏ hàng yêu cầu `Authorization: Bearer <access_token>` và chỉ trả về giỏ của tài khoản trong token. Dùng qua Gateway `http://localhost:8080` hoặc trực tiếp Order Service `http://localhost:8004`:
+
+- `GET /api/v1/carts`: lấy giỏ hàng; nếu chưa có, hệ thống tạo giỏ rỗng cho tài khoản.
+- `POST /api/v1/carts/items`: thêm sản phẩm. Body gồm `product_id` và `quantity`; nếu sản phẩm đã có trong giỏ, số lượng được cộng thêm.
+- `PATCH /api/v1/carts/items/{item_id}`: đặt số lượng mới cho một dòng hàng.
+- `DELETE /api/v1/carts/items/{item_id}`: xóa dòng hàng khỏi giỏ.
+
+Ví dụ thêm sản phẩm:
+
+```http
+POST http://localhost:8080/api/v1/carts/items
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+```json
+{"product_id": 1, "quantity": 2}
+```
+
+Order Service kiểm tra tồn kho hiện có bằng `GET /api/v1/inventories?product_id=1` trước khi thêm hoặc tăng số lượng. Nếu không đủ hàng, API trả `409`; nếu Inventory Service không truy cập được hoặc trả dữ liệu lỗi, Order trả `502`. Việc thêm vào giỏ chỉ kiểm tra tồn kho, chưa giữ hàng; giữ chỗ sẽ diễn ra ở luồng tạo đơn.
 
 Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users` tới Auth, `/categories` và `/products` tới Product, `/inventories` tới Inventory, `/carts`, `/orders`, `/vouchers` tới Order, và `/payments` tới Payment. Các API có rate limit 10 request/giây mỗi IP (burst 20); CORS cho các origin localhost để hỗ trợ phát triển giao diện.
 

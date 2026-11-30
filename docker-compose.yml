@@ -38,6 +38,7 @@ services:
   order-service:
     build: ./services/order
     ports: ["8004:8004"]
+    depends_on: [inventory-service]
     environment:
       DB_HOST: host.docker.internal
       DB_PORT: 3306
@@ -46,6 +47,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      INVENTORY_SERVICE_URL: http://inventory-service:8003
   payment-service:
     build: ./services/payment
     ports: ["8005:8005"]
