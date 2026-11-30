@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies.auth import CurrentUser, require_admin
 from app.models.inventory import Inventory, InventoryLog
-from app.schemas.inventory import InventoryImportRequest, InventoryPublic
+from app.schemas.inventory import InventoryImportRequest, InventoryPublic, InventoryReserveRequest
 from app.schemas.response import ApiResponse
 
 router = APIRouter(prefix="/api/v1/inventories", tags=["inventories"])
@@ -57,5 +57,42 @@ def import_inventory(
         success=True,
         code="INVENTORY_IMPORTED",
         message="Stock imported successfully",
+        data=InventoryPublic.model_validate(inventory),
+    )
+
+
+@router.post("/reserve", response_model=ApiResponse[InventoryPublic])
+def reserve_inventory(payload: InventoryReserveRequest, db: Session = Depends(get_db)):
+    inventory = db.scalar(
+        select(Inventory).where(Inventory.product_id == payload.product_id).with_for_update()
+    )
+    if inventory is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inventory was not found")
+
+    if inventory.available_qty < payload.quantity:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Insufficient available stock")
+
+    inventory.available_qty -= payload.quantity
+    inventory.reserved_qty += payload.quantity
+    db.add(
+        InventoryLog(
+            inventory_id=inventory.id,
+            order_id=payload.order_id,
+            change_type="RESERVE",
+            quantity=payload.quantity,
+        )
+    )
+    try:
+        db.commit()
+        db.refresh(inventory)
+    except Exception:
+        db.rollback()
+        raise
+
+    return ApiResponse(
+        success=True,
+        code="INVENTORY_RESERVED",
+        message="Stock reserved successfully",
         data=InventoryPublic.model_validate(inventory),
     )

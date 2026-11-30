@@ -15,6 +15,12 @@ class InventoryImportRequest(BaseModel):
     note: str | None = Field(default=None, max_length=255)
 
 
+class InventoryReserveRequest(BaseModel):
+    product_id: int = Field(gt=0)
+    quantity: int = Field(gt=0)
+    order_id: int | None = Field(default=None, gt=0)
+
+
 class InventoryPublic(ORMModel):
     id: int
     product_id: int
