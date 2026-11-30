@@ -9,6 +9,7 @@ from app.schemas.inventory import (
     InventoryDeductRequest,
     InventoryImportRequest,
     InventoryPublic,
+    InventoryReleaseRequest,
     InventoryReserveRequest,
 )
 from app.schemas.response import ApiResponse
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/api/v1/inventories", tags=["inventories"])
 def get_inventory(product_id: int = Query(gt=0), db: Session = Depends(get_db)):
     inventory = db.scalar(select(Inventory).where(Inventory.product_id == product_id))
     if inventory is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inventory was not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy thông tin tồn kho")
 
     return ApiResponse(
         success=True,
@@ -40,7 +41,7 @@ def import_inventory(
         select(Inventory).where(Inventory.product_id == payload.product_id).with_for_update()
     )
     if inventory is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inventory was not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy thông tin tồn kho")
 
     inventory.available_qty += payload.quantity
     db.add(
@@ -72,11 +73,11 @@ def reserve_inventory(payload: InventoryReserveRequest, db: Session = Depends(ge
         select(Inventory).where(Inventory.product_id == payload.product_id).with_for_update()
     )
     if inventory is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inventory was not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy thông tin tồn kho")
 
     if inventory.available_qty < payload.quantity:
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Insufficient available stock")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Số lượng tồn kho khả dụng không đủ")
 
     inventory.available_qty -= payload.quantity
     inventory.reserved_qty += payload.quantity
@@ -109,11 +110,11 @@ def deduct_inventory(payload: InventoryDeductRequest, db: Session = Depends(get_
         select(Inventory).where(Inventory.product_id == payload.product_id).with_for_update()
     )
     if inventory is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inventory was not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy thông tin tồn kho")
 
     if inventory.reserved_qty < payload.quantity:
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Insufficient reserved stock")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Số lượng tồn kho đang giữ chỗ không đủ")
 
     inventory.reserved_qty -= payload.quantity
     db.add(
@@ -135,5 +136,42 @@ def deduct_inventory(payload: InventoryDeductRequest, db: Session = Depends(get_
         success=True,
         code="INVENTORY_DEDUCTED",
         message="Reserved stock deducted successfully",
+        data=InventoryPublic.model_validate(inventory),
+    )
+
+
+@router.post("/release", response_model=ApiResponse[InventoryPublic])
+def release_inventory(payload: InventoryReleaseRequest, db: Session = Depends(get_db)):
+    inventory = db.scalar(
+        select(Inventory).where(Inventory.product_id == payload.product_id).with_for_update()
+    )
+    if inventory is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy thông tin tồn kho")
+
+    if inventory.reserved_qty < payload.quantity:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Số lượng tồn kho đang giữ chỗ không đủ")
+
+    inventory.reserved_qty -= payload.quantity
+    inventory.available_qty += payload.quantity
+    db.add(
+        InventoryLog(
+            inventory_id=inventory.id,
+            order_id=payload.order_id,
+            change_type="RELEASE",
+            quantity=payload.quantity,
+        )
+    )
+    try:
+        db.commit()
+        db.refresh(inventory)
+    except Exception:
+        db.rollback()
+        raise
+
+    return ApiResponse(
+        success=True,
+        code="INVENTORY_RELEASED",
+        message="Reserved stock released successfully",
         data=InventoryPublic.model_validate(inventory),
     )
