@@ -21,7 +21,7 @@ flowchart LR
     Order -. HTTPX lấy giá .-> Product
     Order -. HTTPX giữ / hoàn / trừ kho .-> Inventory
     Order -. HTTPX tạo giao dịch .-> Payment
-    Payment -. callback kết quả .-> Order
+    Payment -. webhook HMAC kết quả .-> Order
 ```
 
 ## Service và quyền sở hữu dữ liệu
@@ -56,6 +56,10 @@ Mỗi database là schema riêng trong cùng một MySQL instance khi chạy loc
 5. Payment Service nhận kết quả sandbox và callback Order Service. Khi thành công, Order điều phối chốt kho; khi thất bại/hủy, Order yêu cầu Inventory giải phóng lượng đã giữ.
 
 Các lời gọi liên service dùng REST/JSON qua HTTPX. Không có giao dịch SQL chung giữa các database; việc khôi phục trạng thái dùng các thao tác bù trừ kiểu Saga.
+
+## Mô phỏng thanh toán Sandbox
+
+Payment Service trả URL `payment-sandbox.html` cho các phương thức `VNPAY_SANDBOX` và `MOMO_SANDBOX`. Giao diện cho phép chọn kết quả giả lập; Payment cập nhật giao dịch rồi gửi webhook HMAC-signed đến `POST /api/v1/orders/internal/payment-webhook`. Order xác nhận và trừ kho khi thành công, hoặc đánh dấu đơn thất bại và hoàn kho khi thất bại. Webhook và thao tác trừ/hoàn kho có thể gửi lại an toàn khi cần retry; luồng này không gọi cổng thanh toán thật.
 
 ## Schema đã khởi tạo
 

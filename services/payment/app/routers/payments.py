@@ -1,32 +1,103 @@
+import hashlib
+import hmac
+import logging
+import os
+from datetime import datetime, timezone
 from decimal import Decimal
 from urllib.parse import urlencode
 from uuid import uuid4
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies.auth import CurrentUser, get_current_user
+from app.dependencies.auth import CurrentUser, JWT_SECRET_KEY, get_current_user
 from app.models.payment import Payment
-from app.schemas.payment import PaymentCreateData, PaymentCreateRequest
+from app.schemas.payment import (
+    PaymentCreateData,
+    PaymentCreateRequest,
+    PaymentSandboxData,
+    PaymentSandboxResultRequest,
+)
 from app.schemas.response import ApiResponse
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/payments", tags=["payments"])
 
-SANDBOX_PAYMENT_URLS = {
-    "VNPAY_SANDBOX": "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
-    "MOMO_SANDBOX": "https://test-payment.momo.vn/v2/gateway/pay",
-}
+ORDER_SERVICE_URL = os.getenv("ORDER_SERVICE_URL", "http://127.0.0.1:8004").rstrip("/")
+ORDER_PAYMENT_WEBHOOK_PATH = "/api/v1/orders/internal/payment-webhook"
+PAYMENT_SANDBOX_PAGE_URL = os.getenv(
+    "PAYMENT_SANDBOX_PAGE_URL",
+    "http://localhost:8080/payment-sandbox.html",
+)
+SERVICE_TIMEOUT_SECONDS = 8.0
 
 
-def _payment_url(method: str, transaction_code: str, amount: Decimal) -> str | None:
-    base_url = SANDBOX_PAYMENT_URLS.get(method)
-    if base_url is None:
+def _payment_url(method: str, transaction_code: str) -> str | None:
+    if method == "COD":
         return None
 
-    return f"{base_url}?{urlencode({'transaction_code': transaction_code, 'amount': str(amount)})}"
+    return f"{PAYMENT_SANDBOX_PAGE_URL}?{urlencode({'transaction_code': transaction_code})}"
+
+
+def _webhook_signature(order_id: int, transaction_code: str, payment_status: str, amount: Decimal) -> str:
+    amount_text = format(amount, ".2f")
+    message = f"{order_id}\n{transaction_code}\n{payment_status}\n{amount_text}".encode("utf-8")
+    return hmac.new(JWT_SECRET_KEY.encode("utf-8"), message, hashlib.sha256).hexdigest()
+
+
+def _notify_order_service(payment: Payment, payment_status: str) -> None:
+    payload = {
+        "order_id": payment.order_id,
+        "transaction_code": payment.transaction_code,
+        "status": payment_status,
+        "amount": format(payment.amount, ".2f"),
+    }
+    try:
+        response = httpx.post(
+            f"{ORDER_SERVICE_URL}{ORDER_PAYMENT_WEBHOOK_PATH}",
+            json=payload,
+            headers={
+                "X-Payment-Signature": _webhook_signature(
+                    payment.order_id,
+                    payment.transaction_code,
+                    payment_status,
+                    payment.amount,
+                )
+            },
+            timeout=SERVICE_TIMEOUT_SECONDS,
+        )
+    except httpx.HTTPError as exc:
+        logger.exception("Could not notify Order Service for payment %s", payment.transaction_code)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Không thể kết nối Order Service; có thể thử gửi lại kết quả Sandbox",
+        ) from exc
+
+    if response.is_error:
+        logger.error(
+            "Order Service rejected payment webhook %s with status %s",
+            payment.transaction_code,
+            response.status_code,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Order Service chưa xử lý được kết quả thanh toán; có thể thử gửi lại",
+        )
+
+    try:
+        response_body = response.json()
+        if response_body.get("success") is not True:
+            raise ValueError("Order Service did not accept the webhook")
+    except (ValueError, TypeError, AttributeError) as exc:
+        logger.exception("Order Service returned an invalid webhook response")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Order Service trả về phản hồi không hợp lệ",
+        ) from exc
 
 
 @router.post(
@@ -72,10 +143,75 @@ def create_payment(
         message="Tạo giao dịch thanh toán thành công",
         data=PaymentCreateData(
             transaction_code=transaction_code,
-            payment_url=_payment_url(
-                payload.payment_method,
-                transaction_code,
-                payload.amount,
-            ),
+            payment_url=_payment_url(payload.payment_method, transaction_code),
         ),
+    )
+
+
+@router.get(
+    "/sandbox/{transaction_code}",
+    response_model=ApiResponse[PaymentSandboxData],
+)
+def get_sandbox_payment(
+    transaction_code: str,
+    db: Session = Depends(get_db),
+):
+    payment = db.scalar(
+        select(Payment).where(Payment.transaction_code == transaction_code)
+    )
+    if payment is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy giao dịch thanh toán")
+
+    return ApiResponse(
+        success=True,
+        code="PAYMENT_SANDBOX_SESSION_FOUND",
+        message="Lấy thông tin giao dịch Sandbox thành công",
+        data=PaymentSandboxData.model_validate(payment),
+    )
+
+
+@router.post(
+    "/sandbox/{transaction_code}/result",
+    response_model=ApiResponse[PaymentSandboxData],
+)
+def submit_sandbox_result(
+    transaction_code: str,
+    payload: PaymentSandboxResultRequest,
+    db: Session = Depends(get_db),
+):
+    payment = db.scalar(
+        select(Payment)
+        .where(Payment.transaction_code == transaction_code)
+        .with_for_update()
+    )
+    if payment is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy giao dịch thanh toán")
+    if payment.payment_method == "COD":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Đơn COD không sử dụng trang Sandbox",
+        )
+    if payment.status not in {"PENDING", payload.status}:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Giao dịch đã được xử lý với kết quả khác",
+        )
+
+    if payment.status == "PENDING":
+        payment.status = payload.status
+        if payload.status == "SUCCESS":
+            payment.paid_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        try:
+            db.commit()
+            db.refresh(payment)
+        except Exception:
+            db.rollback()
+            raise
+
+    _notify_order_service(payment, payload.status)
+    return ApiResponse(
+        success=True,
+        code="PAYMENT_RESULT_PROCESSED",
+        message="Kết quả thanh toán đã được chuyển đến Order Service",
+        data=PaymentSandboxData.model_validate(payment),
     )

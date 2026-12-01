@@ -15,9 +15,14 @@ for module_name in list(sys.modules):
 from app.database import Base
 from app.dependencies.auth import CurrentUser
 from app.main import app
-from app.models.inventory import Inventory
+from app.models.inventory import Inventory, InventoryLog
 from app.routers.internal import initialize_inventory
-from app.schemas.inventory import InventoryInitializeRequest
+from app.routers.inventories import deduct_inventory, release_inventory
+from app.schemas.inventory import (
+    InventoryDeductRequest,
+    InventoryInitializeRequest,
+    InventoryReleaseRequest,
+)
 
 
 class InventoryInitializationTests(unittest.TestCase):
@@ -31,6 +36,7 @@ class InventoryInitializationTests(unittest.TestCase):
         self.session = sessionmaker(bind=self.engine)()
         self.manager = CurrentUser(user_id=3, email="manager@example.com", role="MANAGER")
         self.next_id = 0
+        self.next_log_id = 0
 
         # SQLite does not auto-increment the MySQL BIGINT primary key type used by Inventory.
         # Assigning IDs here is test-fixture setup only; production MySQL generates them.
@@ -40,6 +46,9 @@ class InventoryInitializationTests(unittest.TestCase):
                 if isinstance(item, Inventory) and item.id is None:
                     self.next_id += 1
                     item.id = self.next_id
+                elif isinstance(item, InventoryLog) and item.id is None:
+                    self.next_log_id += 1
+                    item.id = self.next_log_id
 
     def tearDown(self):
         self.session.close()
@@ -66,6 +75,47 @@ class InventoryInitializationTests(unittest.TestCase):
             for method in getattr(route, "methods", set())
         }
         self.assertIn(("/api/v1/inventories/internal/initialize", "POST"), registered)
+
+    def test_repeated_deduct_for_same_order_is_idempotent(self):
+        self.session.add(Inventory(product_id=31, available_qty=0, reserved_qty=2))
+        self.session.commit()
+
+        payload = InventoryDeductRequest(product_id=31, quantity=2, order_id=501)
+        first = deduct_inventory(payload, self.session)
+        repeated = deduct_inventory(payload, self.session)
+
+        current = self.session.scalar(select(Inventory).where(Inventory.product_id == 31))
+        logs = self.session.scalars(
+            select(InventoryLog).where(
+                InventoryLog.change_type == "DEDUCT",
+                InventoryLog.order_id == 501,
+            )
+        ).all()
+        self.assertEqual(first.code, "INVENTORY_DEDUCTED")
+        self.assertEqual(repeated.code, "INVENTORY_DEDUCTED")
+        self.assertEqual(current.reserved_qty, 0)
+        self.assertEqual(len(logs), 1)
+
+    def test_repeated_release_for_same_order_is_idempotent(self):
+        self.session.add(Inventory(product_id=32, available_qty=0, reserved_qty=3))
+        self.session.commit()
+
+        payload = InventoryReleaseRequest(product_id=32, quantity=3, order_id=502)
+        first = release_inventory(payload, self.session)
+        repeated = release_inventory(payload, self.session)
+
+        current = self.session.scalar(select(Inventory).where(Inventory.product_id == 32))
+        logs = self.session.scalars(
+            select(InventoryLog).where(
+                InventoryLog.change_type == "RELEASE",
+                InventoryLog.order_id == 502,
+            )
+        ).all()
+        self.assertEqual(first.code, "INVENTORY_RELEASED")
+        self.assertEqual(repeated.code, "INVENTORY_RELEASED")
+        self.assertEqual(current.available_qty, 3)
+        self.assertEqual(current.reserved_qty, 0)
+        self.assertEqual(len(logs), 1)
 
 
 if __name__ == "__main__":
