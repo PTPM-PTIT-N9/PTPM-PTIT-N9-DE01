@@ -1,0 +1,266 @@
+.auth-page {
+  --auth-navy: #123a63;
+  --auth-sky: #2478a9;
+  --auth-line: #dce5ee;
+  background: #f7f8fa;
+}
+
+.auth-page .account-header {
+  border-color: #e7ebef;
+}
+
+.auth-page .account-bar {
+  max-width: 1128px;
+}
+
+.auth-page .account-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: -.025em;
+}
+
+.auth-brand-mark {
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 9px;
+  background: #e8f2f9;
+  color: var(--account-blue);
+}
+
+.auth-brand-mark::before,
+.auth-brand-mark::after {
+  content: "";
+  position: absolute;
+  border: 1.5px solid currentColor;
+}
+
+.auth-brand-mark::before {
+  top: 12px;
+  width: 14px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.auth-brand-mark::after {
+  top: 8px;
+  width: 7px;
+  height: 7px;
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+}
+
+.auth-home-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: .6rem;
+  color: var(--account-muted);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-home-link::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-bottom: 1px solid currentColor;
+  border-left: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.auth-page .account-main {
+  max-width: 1080px;
+  padding: clamp(24px, 4vh, 36px) clamp(16px, 4vw, 24px);
+}
+
+.auth-shell {
+  display: grid;
+  max-width: 600px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--auth-line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 14px 40px rgb(18 58 99 / 9%);
+}
+
+.auth-art {
+  display: none;
+}
+
+.auth-page .account-card {
+  width: 100%;
+  max-width: none;
+  align-self: center;
+  padding: clamp(24px, 5vw, 52px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.auth-page .account-card h1 {
+  margin-bottom: .5rem;
+  color: var(--auth-navy);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+}
+
+.auth-page .account-intro {
+  margin-bottom: 0;
+}
+
+.auth-page .account-card .form-label {
+  margin-bottom: .4rem;
+  font-size: .875rem;
+}
+
+.auth-page .account-card .form-control {
+  min-height: 48px;
+  border-radius: 10px;
+  background-color: #fff;
+}
+
+.auth-page .account-card .form-control:not(:focus, .is-invalid) {
+  border-color: #8195a7;
+}
+
+.auth-page a:focus-visible {
+  outline: 2px solid var(--auth-sky);
+  outline-offset: 3px;
+}
+
+.auth-page .account-submit {
+  --bs-btn-hover-bg: #1d638d;
+  --bs-btn-hover-border-color: var(--bs-btn-hover-bg);
+  min-height: 48px;
+  margin-top: .25rem;
+  border-radius: 10px;
+}
+
+.auth-page .account-submit:focus-visible {
+  outline: 2px solid var(--auth-sky);
+  outline-offset: 4px;
+  box-shadow: none;
+}
+
+.auth-page .account-alternate {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--auth-line);
+  font-size: .875rem;
+}
+
+.auth-page .alert {
+  margin: 1rem 0 0;
+  padding: .75rem 1rem;
+  border-radius: 10px;
+  font-size: .875rem;
+}
+
+.auth-page .alert-info {
+  --bs-alert-color: var(--auth-navy);
+  --bs-alert-bg: #edf6fb;
+  --bs-alert-border-color: #cee3f2;
+}
+
+@media (min-width: 900px) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    min-height: 640px;
+    max-width: none;
+  }
+
+  .auth-art {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-inline-end: 1px solid var(--auth-line);
+  }
+
+  .auth-art::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--auth-navy) url("/assets/images/account-shopping-bag-blue.webp") center / cover no-repeat;
+  }
+
+  .auth-page .account-card {
+    padding: clamp(32px, 4vw, 54px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .auth-home-link:hover {
+    color: var(--account-blue);
+  }
+
+  .auth-page .account-link:hover {
+    color: var(--auth-navy);
+  }
+
+  .auth-page .account-card .form-control:enabled:hover:not(:focus, .is-invalid) {
+    border-color: var(--auth-sky);
+    background-color: #f3f8fc;
+  }
+
+  .auth-page .password-toggle:enabled:hover {
+    background-color: rgb(36 120 169 / 8%);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .auth-home-link,
+  .auth-page .account-link {
+    transition: color 180ms ease, text-underline-offset 180ms ease;
+  }
+
+  .auth-home-link::before,
+  .auth-page .password-toggle svg {
+    transition: transform 180ms ease;
+  }
+
+  .auth-home-link:hover::before {
+    transform: translateX(-3px) rotate(45deg);
+  }
+
+  .auth-page .account-link:hover {
+    text-underline-offset: .32em;
+  }
+
+  .auth-page .account-card .form-control {
+    transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .auth-page .password-toggle {
+    transition: color 180ms ease, background-color 180ms ease;
+  }
+
+  .auth-page .password-toggle:enabled:hover svg {
+    transform: scale(1.12);
+  }
+
+  .auth-page .account-submit {
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .auth-page .account-submit:enabled:hover:not(:active) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgb(23 74 126 / 24%);
+  }
+
+  .auth-art::before {
+    transition: transform 500ms ease-out;
+  }
+
+  .auth-art:hover::before {
+    transform: scale(1.045);
+  }
+}
