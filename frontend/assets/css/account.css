@@ -1,0 +1,179 @@
+.account-page {
+  --account-ink: #182230;
+  --account-blue: #174a7e;
+  --account-muted: #526273;
+  --account-error: #b42318;
+  min-height: 100vh;
+  color: var(--account-ink);
+  background: linear-gradient(180deg, #eaf2f8, #f7f8fa 360px);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.account-header {
+  background: #fff;
+  border-bottom: 1px solid #e1e8ef;
+}
+
+.account-bar {
+  max-width: 1080px;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-inline: 24px;
+}
+
+.account-brand {
+  color: var(--account-blue);
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.account-link {
+  color: var(--account-blue);
+  font-weight: 600;
+  text-underline-offset: .2em;
+}
+
+.account-main {
+  padding: clamp(24px, 5vw, 64px) 16px;
+}
+
+.account-card {
+  max-width: 460px;
+  margin-inline: auto;
+  padding: clamp(22px, 5vw, 40px);
+  background: #fff;
+  border: 1px solid #dce5ee;
+  border-radius: 20px;
+  box-shadow: 0 14px 40px rgb(24 34 48 / 8%);
+}
+
+.account-card-wide {
+  max-width: 580px;
+}
+
+.account-card h1 {
+  margin: 0 0 .65rem;
+  color: var(--account-blue);
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+
+.account-intro,
+.account-alternate {
+  color: var(--account-muted);
+}
+
+.account-card form {
+  margin-top: 1.5rem;
+}
+
+.account-field {
+  margin-bottom: 1rem;
+}
+
+.account-card .form-label {
+  margin-bottom: .35rem;
+  font-weight: 600;
+}
+
+.account-card .form-control {
+  min-height: 44px;
+  border-color: #b7c5d2;
+}
+
+.account-card .form-control[readonly] {
+  color: #38485a;
+  background: #f2f5f8;
+}
+
+.account-card .form-control:focus {
+  border-color: #2879a5;
+  box-shadow: 0 0 0 .2rem rgb(40 121 165 / 18%);
+}
+
+.account-card .form-text {
+  color: var(--account-muted);
+}
+
+.account-card .form-control.is-invalid {
+  border-color: var(--account-error);
+  background-image: none;
+  padding-inline-end: .75rem;
+}
+
+.account-card .form-control.is-invalid:focus {
+  box-shadow: 0 0 0 .2rem rgb(180 35 24 / 15%);
+}
+
+.account-error {
+  color: var(--account-error);
+  font-size: .875rem;
+}
+
+.account-error:not(:empty) {
+  margin-top: .25rem;
+}
+
+.password-input {
+  position: relative;
+}
+
+.account-card .password-input .form-control {
+  padding-inline-end: 3rem;
+}
+
+.password-input input::-ms-reveal {
+  display: none;
+}
+
+.password-toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  width: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: .375rem;
+  background: transparent;
+  color: var(--account-muted);
+}
+
+.password-toggle:hover,
+.password-toggle:focus-visible {
+  color: var(--account-blue);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid #2879a5;
+  outline-offset: -4px;
+}
+
+.password-toggle[aria-pressed="false"] .eye-slash {
+  display: none;
+}
+
+.account-submit {
+  --bs-btn-bg: #174a7e;
+  --bs-btn-border-color: #174a7e;
+  --bs-btn-hover-bg: #123a63;
+  --bs-btn-hover-border-color: #123a63;
+  --bs-btn-active-bg: #123a63;
+  --bs-btn-active-border-color: #123a63;
+  --bs-btn-disabled-bg: #174a7e;
+  --bs-btn-disabled-border-color: #174a7e;
+  width: 100%;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.account-alternate {
+  margin: 1.25rem 0 0;
+  text-align: center;
+}
