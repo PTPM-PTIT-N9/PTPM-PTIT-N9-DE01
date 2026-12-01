@@ -8,17 +8,24 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies.auth import CurrentUser, JWT_SECRET_KEY, get_current_user
+from app.dependencies.auth import (
+    CurrentUser,
+    JWT_SECRET_KEY,
+    bearer_scheme,
+    get_current_user,
+)
 from app.models.payment import Payment
 from app.schemas.payment import (
     PaymentCreateData,
     PaymentCreateRequest,
+    PaymentLookupData,
     PaymentSandboxData,
     PaymentSandboxResultRequest,
 )
@@ -100,6 +107,55 @@ def _notify_order_service(payment: Payment, payment_status: str) -> None:
         ) from exc
 
 
+def _verify_order_access(
+    order_id: int,
+    authorization: str,
+) -> None:
+    try:
+        response = httpx.get(
+            f"{ORDER_SERVICE_URL}/api/v1/orders/{order_id}",
+            headers={"Authorization": authorization},
+            timeout=SERVICE_TIMEOUT_SECONDS,
+        )
+    except httpx.HTTPError as exc:
+        logger.exception("Could not verify access to order %s", order_id)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Không thể xác minh quyền truy cập đơn hàng",
+        ) from exc
+
+    if response.status_code in {status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN}:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail="Không có quyền tra cứu giao dịch của đơn hàng này",
+        )
+    if response.status_code == status.HTTP_404_NOT_FOUND:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy đơn hàng",
+        )
+    if response.is_error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Order Service trả về lỗi khi xác minh đơn hàng",
+        )
+
+    try:
+        response_body = response.json()
+        order_data = response_body["data"]
+        if (
+            response_body.get("success") is not True
+            or not isinstance(order_data, dict)
+            or order_data.get("id") != order_id
+        ):
+            raise ValueError("Invalid Order Service response")
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Order Service trả về dữ liệu không hợp lệ",
+        ) from exc
+
+
 @router.post(
     "/create",
     status_code=status.HTTP_201_CREATED,
@@ -145,6 +201,52 @@ def create_payment(
             transaction_code=transaction_code,
             payment_url=_payment_url(payload.payment_method, transaction_code),
         ),
+    )
+
+
+@router.get(
+    "/lookup",
+    response_model=ApiResponse[PaymentLookupData],
+)
+def lookup_payment(
+    order_id: int | None = Query(default=None, gt=0),
+    transaction_code: str | None = Query(default=None, min_length=1, max_length=64),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.role not in {"CUSTOMER", "ADMIN"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Chỉ khách hàng hoặc Admin được tra cứu giao dịch",
+        )
+    if (order_id is None) == (transaction_code is None):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Cần truyền chính xác một trong order_id hoặc transaction_code",
+        )
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Bearer token is required",
+        )
+
+    statement = select(Payment)
+    if order_id is not None:
+        statement = statement.where(Payment.order_id == order_id)
+    else:
+        statement = statement.where(Payment.transaction_code == transaction_code)
+    payment = db.scalar(statement)
+    if payment is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy giao dịch thanh toán")
+
+    authorization = f"{credentials.scheme} {credentials.credentials}"
+    _verify_order_access(payment.order_id, authorization)
+    return ApiResponse(
+        success=True,
+        code="PAYMENT_LOOKUP_FOUND",
+        message="Tra cứu giao dịch thanh toán thành công",
+        data=PaymentLookupData.model_validate(payment),
     )
 
 

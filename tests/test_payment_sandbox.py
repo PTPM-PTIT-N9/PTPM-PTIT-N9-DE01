@@ -106,6 +106,91 @@ class PaymentSandboxTests(unittest.TestCase):
         self.assertEqual(result.json()["data"]["status"], "FAILED")
         self.assertEqual(post.call_count, 1)
 
+    @patch.object(payment_router_module.httpx, "get")
+    def test_customer_can_lookup_by_order_or_transaction_code(self, get):
+        get.return_value = Mock(
+            status_code=200,
+            is_error=False,
+            json=Mock(return_value={"success": True, "data": {"id": 41}}),
+        )
+        created = self.create_payment()
+        transaction_code = created.json()["data"]["transaction_code"]
+        headers = {"Authorization": "Bearer customer-token"}
+
+        by_order = self.client.get(
+            "/api/v1/payments/lookup?order_id=41",
+            headers=headers,
+        )
+        by_transaction = self.client.get(
+            f"/api/v1/payments/lookup?transaction_code={transaction_code}",
+            headers=headers,
+        )
+
+        self.assertEqual(by_order.status_code, 200)
+        self.assertEqual(by_order.json()["data"]["order_id"], 41)
+        self.assertEqual(by_order.json()["data"]["status"], "PENDING")
+        self.assertEqual(by_transaction.status_code, 200)
+        self.assertEqual(by_transaction.json()["data"]["transaction_code"], transaction_code)
+        self.assertEqual(get.call_count, 2)
+        self.assertEqual(get.call_args.kwargs["headers"], {"Authorization": "Bearer customer-token"})
+
+    def test_lookup_requires_one_key_and_customer_or_admin_role(self):
+        headers = {"Authorization": "Bearer customer-token"}
+        neither_key = self.client.get("/api/v1/payments/lookup", headers=headers)
+        both_keys = self.client.get(
+            "/api/v1/payments/lookup?order_id=41&transaction_code=PAY-TEST",
+            headers=headers,
+        )
+        self.assertEqual(neither_key.status_code, 422)
+        self.assertEqual(both_keys.status_code, 422)
+
+        app.dependency_overrides[get_current_user] = lambda: CurrentUser(
+            user_id=4,
+            email="manager@example.com",
+            role="MANAGER",
+        )
+        forbidden = self.client.get("/api/v1/payments/lookup?order_id=41", headers=headers)
+        self.assertEqual(forbidden.status_code, 403)
+
+    @patch.object(payment_router_module.httpx, "get")
+    def test_customer_cannot_lookup_an_order_they_do_not_own(self, get):
+        self.assertEqual(self.create_payment().status_code, 201)
+        get.return_value = Mock(
+            status_code=404,
+            is_error=True,
+            json=Mock(return_value={"detail": "Not found"}),
+        )
+
+        response = self.client.get(
+            "/api/v1/payments/lookup?order_id=41",
+            headers={"Authorization": "Bearer customer-token"},
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    @patch.object(payment_router_module.httpx, "get")
+    def test_admin_can_lookup_payment_by_transaction_code(self, get):
+        created = self.create_payment()
+        transaction_code = created.json()["data"]["transaction_code"]
+        app.dependency_overrides[get_current_user] = lambda: CurrentUser(
+            user_id=1,
+            email="admin@example.com",
+            role="ADMIN",
+        )
+        get.return_value = Mock(
+            status_code=200,
+            is_error=False,
+            json=Mock(return_value={"success": True, "data": {"id": 41}}),
+        )
+
+        response = self.client.get(
+            f"/api/v1/payments/lookup?transaction_code={transaction_code}",
+            headers={"Authorization": "Bearer admin-token"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["data"]["order_id"], 41)
+
 
 if __name__ == "__main__":
     unittest.main()

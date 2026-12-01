@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -26,6 +27,17 @@ class PaymentSandboxData(ORMModel):
     amount: Decimal
     payment_method: PaymentMethod
     status: Literal["PENDING", "SUCCESS", "FAILED", "REFUNDED"]
+
+
+class PaymentLookupData(ORMModel):
+    id: int
+    order_id: int
+    transaction_code: str
+    amount: Decimal
+    payment_method: PaymentMethod
+    status: Literal["PENDING", "SUCCESS", "FAILED", "REFUNDED"]
+    paid_at: datetime | None
+    created_at: datetime
 
 
 class PaymentSandboxResultRequest(BaseModel):

@@ -61,6 +61,8 @@ Các lời gọi liên service dùng REST/JSON qua HTTPX. Không có giao dịch
 
 Payment Service trả URL `payment-sandbox.html` cho các phương thức `VNPAY_SANDBOX` và `MOMO_SANDBOX`. Giao diện cho phép chọn kết quả giả lập; Payment cập nhật giao dịch rồi gửi webhook HMAC-signed đến `POST /api/v1/orders/internal/payment-webhook`. Order xác nhận và trừ kho khi thành công, hoặc đánh dấu đơn thất bại và hoàn kho khi thất bại. Webhook và thao tác trừ/hoàn kho có thể gửi lại an toàn khi cần retry; luồng này không gọi cổng thanh toán thật.
 
+API tra cứu `GET /api/v1/payments/lookup` nhận đúng một trong `order_id` hoặc `transaction_code`. Khách hàng và Admin xác thực bằng Bearer token; Payment Service chuyển tiếp token đến Order Service để kiểm tra quyền truy cập đơn trước khi trả thông tin giao dịch.
+
 ## Schema đã khởi tạo
 
 DDL trong `database/init.sql` tạo năm schema và các bảng nghiệp vụ nền: `users`; `categories`, `products`; `inventories`, `inventory_logs`; `carts`, `cart_items`, `vouchers`, `orders`, `order_items`; và `payments`. Khóa ngoại chỉ xuất hiện trong cùng một schema.
