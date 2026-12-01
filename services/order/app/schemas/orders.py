@@ -59,3 +59,14 @@ class OrderCreateResult(BaseModel):
     order: OrderPublic
     payment_url: str | None = None
     transaction_code: str | None = None
+
+
+class OrderStatusUpdate(BaseModel):
+    status: Literal["CONFIRMED", "SHIPPING", "COMPLETED", "CANCELLED"]
+
+
+class OrderListData(BaseModel):
+    items: list[OrderPublic]
+    total: int
+    skip: int
+    limit: int
