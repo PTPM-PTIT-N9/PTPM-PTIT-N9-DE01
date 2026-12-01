@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -17,9 +17,9 @@ from app.schemas.voucher import (
     VoucherPublic,
     VoucherUpdate,
 )
+from app.voucher_rules import get_valid_voucher
 
 router = APIRouter(prefix="/api/v1/vouchers", tags=["vouchers"])
-CENT = Decimal("0.01")
 
 
 def _get_voucher_or_404(voucher_id: int, db: Session) -> Voucher:
@@ -51,25 +51,7 @@ def validate_voucher(
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    voucher = db.scalar(select(Voucher).where(Voucher.code == payload.code))
-    if voucher is None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Voucher không hợp lệ hoặc không tồn tại")
-
-    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
-    if voucher.expired_at <= now_utc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Voucher đã hết hạn")
-    if voucher.used_count >= voucher.usage_limit:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Voucher đã hết lượt sử dụng")
-    if payload.order_amount < voucher.min_order_value:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Giá trị đơn hàng chưa đạt mức tối thiểu")
-
-    if voucher.discount_type == "PERCENT":
-        discount_amount = (payload.order_amount * voucher.discount_value / Decimal("100")).quantize(
-            CENT, rounding=ROUND_HALF_UP
-        )
-    else:
-        discount_amount = voucher.discount_value
-    discount_amount = min(discount_amount, payload.order_amount)
+    voucher, discount_amount = get_valid_voucher(db, payload.code, payload.order_amount)
 
     return ApiResponse(
         success=True,
