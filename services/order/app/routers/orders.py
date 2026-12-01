@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.dependencies.auth import CurrentUser, bearer_scheme, get_current_user
+from app.inventory_client import release_inventory_lines
 from app.models.order import Cart, CartItem, Order, OrderItem, Voucher
 from app.schemas.orders import OrderCreate, OrderCreateResult, OrderPublic
 from app.schemas.response import ApiResponse
@@ -158,20 +159,8 @@ def _release_reserved_items(
     order_id: int,
     authorization: str,
 ) -> bool:
-    all_released = True
-    for product_id, quantity in reversed(reserved_items):
-        try:
-            _request_service_data(
-                f"{INVENTORY_SERVICE_URL}{INVENTORY_RELEASE_PATH}",
-                {"product_id": product_id, "quantity": quantity, "order_id": order_id},
-                authorization,
-                "Inventory Service",
-                preserve_inventory_conflicts=True,
-            )
-        except HTTPException:
-            all_released = False
-            logger.exception("Could not release product %s for failed order %s", product_id, order_id)
-    return all_released
+    released = release_inventory_lines(reserved_items, order_id, authorization)
+    return len(released) == len(reserved_items)
 
 
 def _clear_checked_out_cart_items(
