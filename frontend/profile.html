@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hồ sơ của tôi · SOA Store</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="/assets/css/account.css">
+    <script src="/assets/js/api.js" defer></script>
+    <script src="/assets/js/account.js" defer></script>
+  </head>
+  <body class="account-page">
+    <header class="account-header">
+      <div class="container account-bar">
+        <a class="account-brand" href="/">SOA Store</a>
+        <button type="button" id="account-logout" class="btn btn-outline-secondary account-logout">Đăng xuất</button>
+      </div>
+    </header>
+
+    <main class="container account-main">
+      <section class="account-card account-card-wide" aria-labelledby="account-title">
+        <h1 id="account-title">Hồ sơ của tôi</h1>
+        <p class="account-intro">Cập nhật số điện thoại và địa chỉ liên hệ.</p>
+        <div id="account-message" role="status" aria-live="polite"></div>
+        <button type="button" id="profile-retry" class="btn btn-outline-primary mb-3" hidden>Thử tải lại hồ sơ</button>
+        <form data-account-form="profile" method="post" novalidate>
+          <fieldset disabled>
+            <div class="row gx-3">
+              <div class="col-sm-6 account-field">
+                <label class="form-label" for="full-name">Họ và tên</label>
+                <input class="form-control" id="full-name" name="full_name" readonly>
+              </div>
+              <div class="col-sm-6 account-field">
+                <label class="form-label" for="email">Email</label>
+                <input class="form-control" id="email" name="email" readonly>
+              </div>
+            </div>
+            <div class="account-field">
+              <label class="form-label" for="phone">Số điện thoại</label>
+              <input class="form-control" id="phone" name="phone" type="tel" autocomplete="tel-national" aria-describedby="phone-error phone-hint">
+              <div class="account-error" id="phone-error" aria-live="polite"></div>
+              <div class="form-text" id="phone-hint">Nếu nhập, dùng 10 chữ số bắt đầu bằng 0.</div>
+            </div>
+            <div class="account-field">
+              <label class="form-label" for="address">Địa chỉ</label>
+              <textarea class="form-control" id="address" name="address" rows="3" maxlength="1000" autocomplete="street-address" aria-describedby="address-error"></textarea>
+              <div class="account-error" id="address-error" aria-live="polite"></div>
+            </div>
+            <button type="submit" class="btn btn-primary account-submit">Lưu thay đổi</button>
+          </fieldset>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
