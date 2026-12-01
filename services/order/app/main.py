@@ -3,7 +3,9 @@ from fastapi import FastAPI
 from app import models as _models  # noqa: F401 - register model metadata
 from app.routers.carts import router as carts_router
 from app.routers.health import router as health_router
+from app.routers.vouchers import router as vouchers_router
 
 app = FastAPI(title="Order Service", version="0.1.0")
 app.include_router(health_router)
 app.include_router(carts_router)
+app.include_router(vouchers_router)
