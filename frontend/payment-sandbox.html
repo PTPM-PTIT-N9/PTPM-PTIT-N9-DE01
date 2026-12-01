@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thanh toán Sandbox · SOA Store</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <style>
+      section.sandbox-card{max-width:620px;margin:48px auto;padding:32px;background:#fff;border:1px solid #e6ebef;border-radius:16px;box-shadow:0 12px 35px #18223012}
+      section.sandbox-card .eyebrow{color:#2879a5}
+      .sandbox-card h1{margin-top:0;color:#174a7e}
+      .sandbox-details{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:20px 0}
+      .sandbox-details div{padding:14px;background:#f7f8fa;border-radius:9px;overflow-wrap:anywhere}
+      .sandbox-details dt{font-size:12px;color:#748192}
+      .sandbox-details dd{margin:5px 0 0;font-weight:700}
+      .sandbox-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+      .sandbox-actions button{border:0;border-radius:8px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer}
+      .sandbox-actions button:disabled{opacity:.55;cursor:not-allowed}
+      #pay-success{background:#18794e;color:white}
+      #pay-failed{background:#b42318;color:white}
+      #sandbox-message{min-height:24px;color:#526273;line-height:1.5}
+      #sandbox-message[data-state="error"]{color:#b42318}
+      #sandbox-message[data-state="success"]{color:#18794e}
+      @media(max-width:600px){section.sandbox-card{margin:20px auto;padding:22px}.sandbox-details{grid-template-columns:1fr}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/">SOA Store</a>
+      <nav><a href="/">Quay lại cửa hàng</a></nav>
+    </header>
+    <main>
+      <section class="sandbox-card" aria-labelledby="sandbox-title">
+        <p class="eyebrow">MÔ PHỎNG · KHÔNG PHÁT SINH GIAO DỊCH THẬT</p>
+        <h1 id="sandbox-title">Thanh toán Sandbox</h1>
+        <p>Chọn kết quả giả lập để kiểm tra luồng cập nhật đơn hàng và tồn kho.</p>
+        <dl class="sandbox-details">
+          <div><dt>Mã giao dịch</dt><dd id="transaction-code">Đang tải...</dd></div>
+          <div><dt>Mã đơn hàng</dt><dd id="order-id">—</dd></div>
+          <div><dt>Số tiền</dt><dd id="payment-amount">—</dd></div>
+          <div><dt>Phương thức</dt><dd id="payment-method">—</dd></div>
+          <div><dt>Trạng thái</dt><dd id="payment-status">—</dd></div>
+        </dl>
+        <p id="sandbox-message" role="status" aria-live="polite">Đang tải thông tin giao dịch...</p>
+        <div class="sandbox-actions">
+          <button id="pay-success" type="button" disabled>Mô phỏng thành công</button>
+          <button id="pay-failed" type="button" disabled>Mô phỏng thất bại</button>
+        </div>
+      </section>
+    </main>
+    <script src="/assets/js/payment-sandbox.js" defer></script>
+  </body>
+</html>

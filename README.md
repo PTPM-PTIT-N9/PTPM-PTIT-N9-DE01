@@ -177,3 +177,9 @@ Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users
 - Các service FastAPI tách theo Auth, Product, Inventory, Order và Payment; NGINX làm API Gateway và phục vụ giao diện web.
 - `GET /health` kiểm tra service; `GET /health/ready` kiểm tra cả kết nối MySQL. Auth/JWT/RBAC, danh mục và sản phẩm (bao gồm tìm kiếm, phân trang và tra cứu hàng loạt), cùng một số luồng kho/đơn hàng/thanh toán được triển khai theo từng task.
 - Compose lấy cấu hình kết nối MySQL từ `.env`. Hiện `root` được dùng cho phát triển local; khi chia sẻ hoặc triển khai nên dùng tài khoản DB riêng với quyền giới hạn.
+
+## Mô phỏng thanh toán Sandbox (Task 23)
+
+Khi tạo đơn bằng `VNPAY_SANDBOX` hoặc `MOMO_SANDBOX`, API trả `payment_url` trỏ đến trang `http://localhost:8080/payment-sandbox.html`. Trang hiển thị giao dịch và cho phép chọn kết quả thành công/thất bại; đây là mô phỏng, không phát sinh thanh toán thật.
+
+Payment Service lưu trạng thái `SUCCESS` hoặc `FAILED`, sau đó gửi webhook có chữ ký HMAC đến Order Service. Thành công sẽ xác nhận đơn và trừ lượng đã giữ trong kho; thất bại chuyển đơn sang `FAILED` và hoàn lượng đã giữ. Nếu Order Service tạm thời lỗi, có thể bấm gửi lại cùng kết quả trên trang Sandbox để thử webhook lại. Các thao tác trừ/hoàn kho được xử lý lặp an toàn theo mã đơn.

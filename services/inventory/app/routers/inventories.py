@@ -136,6 +136,31 @@ def deduct_inventory(payload: InventoryDeductRequest, db: Session = Depends(get_
     if inventory is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy thông tin tồn kho")
 
+    existing_log = db.scalar(
+        select(InventoryLog)
+        .where(
+            InventoryLog.inventory_id == inventory.id,
+            InventoryLog.order_id == payload.order_id,
+            InventoryLog.change_type == "DEDUCT",
+        )
+        .with_for_update()
+    )
+    if existing_log is not None:
+        if existing_log.quantity != payload.quantity:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Số lượng trừ kho không khớp với lần xử lý trước",
+            )
+        db.commit()
+        db.refresh(inventory)
+        return ApiResponse(
+            success=True,
+            code="INVENTORY_DEDUCTED",
+            message="Reserved stock deduction was already applied",
+            data=InventoryPublic.model_validate(inventory),
+        )
+
     if inventory.reserved_qty < payload.quantity:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Số lượng tồn kho đang giữ chỗ không đủ")
@@ -171,6 +196,31 @@ def release_inventory(payload: InventoryReleaseRequest, db: Session = Depends(ge
     )
     if inventory is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy thông tin tồn kho")
+
+    existing_log = db.scalar(
+        select(InventoryLog)
+        .where(
+            InventoryLog.inventory_id == inventory.id,
+            InventoryLog.order_id == payload.order_id,
+            InventoryLog.change_type == "RELEASE",
+        )
+        .with_for_update()
+    )
+    if existing_log is not None:
+        if existing_log.quantity != payload.quantity:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Số lượng hoàn kho không khớp với lần xử lý trước",
+            )
+        db.commit()
+        db.refresh(inventory)
+        return ApiResponse(
+            success=True,
+            code="INVENTORY_RELEASED",
+            message="Reserved stock release was already applied",
+            data=InventoryPublic.model_validate(inventory),
+        )
 
     if inventory.reserved_qty < payload.quantity:
         db.rollback()

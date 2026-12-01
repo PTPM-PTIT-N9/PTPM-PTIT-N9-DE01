@@ -9,12 +9,13 @@ INVENTORY_SERVICE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://127.0.0.1:800
 INVENTORY_TIMEOUT_SECONDS = 8.0
 
 
-def _post_inventory_action(path: str, payload: dict, authorization: str) -> None:
+def _post_inventory_action(path: str, payload: dict, authorization: str | None = None) -> None:
+    headers = {"Authorization": authorization} if authorization is not None else {}
     try:
         response = httpx.post(
             f"{INVENTORY_SERVICE_URL}{path}",
             json=payload,
-            headers={"Authorization": authorization},
+            headers=headers,
             timeout=INVENTORY_TIMEOUT_SECONDS,
         )
     except httpx.HTTPError as exc:
@@ -46,7 +47,7 @@ def _post_inventory_action(path: str, payload: dict, authorization: str) -> None
 def release_inventory_lines(
     order_lines: list[tuple[int, int]],
     order_id: int,
-    authorization: str,
+    authorization: str | None = None,
 ) -> list[tuple[int, int]]:
     released: list[tuple[int, int]] = []
     for product_id, quantity in reversed(order_lines):
@@ -60,6 +61,23 @@ def release_inventory_lines(
         except HTTPException:
             logger.exception("Could not release product %s for order %s", product_id, order_id)
     return released
+
+
+def deduct_inventory_lines(
+    order_lines: list[tuple[int, int]],
+    order_id: int,
+) -> list[tuple[int, int]]:
+    deducted: list[tuple[int, int]] = []
+    for product_id, quantity in order_lines:
+        try:
+            _post_inventory_action(
+                "/api/v1/inventories/deduct",
+                {"product_id": product_id, "quantity": quantity, "order_id": order_id},
+            )
+            deducted.append((product_id, quantity))
+        except HTTPException:
+            logger.exception("Could not deduct product %s for order %s", product_id, order_id)
+    return deducted
 
 
 def reserve_inventory_line(

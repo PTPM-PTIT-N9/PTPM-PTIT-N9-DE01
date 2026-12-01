@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.response import ORMModel
+
 
 PaymentMethod = Literal["COD", "VNPAY_SANDBOX", "MOMO_SANDBOX"]
 
@@ -16,3 +18,15 @@ class PaymentCreateRequest(BaseModel):
 class PaymentCreateData(BaseModel):
     transaction_code: str
     payment_url: str | None
+
+
+class PaymentSandboxData(ORMModel):
+    transaction_code: str
+    order_id: int
+    amount: Decimal
+    payment_method: PaymentMethod
+    status: Literal["PENDING", "SUCCESS", "FAILED", "REFUNDED"]
+
+
+class PaymentSandboxResultRequest(BaseModel):
+    status: Literal["SUCCESS", "FAILED"]
