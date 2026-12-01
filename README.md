@@ -183,3 +183,5 @@ Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users
 Khi tạo đơn bằng `VNPAY_SANDBOX` hoặc `MOMO_SANDBOX`, API trả `payment_url` trỏ đến trang `http://localhost:8080/payment-sandbox.html`. Trang hiển thị giao dịch và cho phép chọn kết quả thành công/thất bại; đây là mô phỏng, không phát sinh thanh toán thật.
 
 Payment Service lưu trạng thái `SUCCESS` hoặc `FAILED`, sau đó gửi webhook có chữ ký HMAC đến Order Service. Thành công sẽ xác nhận đơn và trừ lượng đã giữ trong kho; thất bại chuyển đơn sang `FAILED` và hoàn lượng đã giữ. Nếu Order Service tạm thời lỗi, có thể bấm gửi lại cùng kết quả trên trang Sandbox để thử webhook lại. Các thao tác trừ/hoàn kho được xử lý lặp an toàn theo mã đơn.
+
+Khách hàng xem được giao dịch thuộc đơn của mình; Admin xem được giao dịch của mọi đơn bằng `GET /api/v1/payments/lookup?order_id=41` hoặc `GET /api/v1/payments/lookup?transaction_code=PAY-...`. Gửi Bearer token và chỉ truyền đúng một tham số tra cứu. Payment Service xác minh quyền xem đơn qua Order Service trước khi trả chi tiết giao dịch.
