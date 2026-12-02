@@ -12,7 +12,7 @@ function getShoppingPath(path) {
   if (!path) return null;
   try {
     const url = new URL(path, window.location.origin);
-    if (url.origin === window.location.origin && ["/cart.html", "/checkout.html", "/product-detail.html"].includes(url.pathname)) {
+    if (url.origin === window.location.origin && ["/cart.html", "/checkout.html", "/orders.html", "/product-detail.html"].includes(url.pathname)) {
       return `${url.pathname}${url.search}${url.hash}`;
     }
   } catch {
