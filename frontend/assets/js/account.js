@@ -15,14 +15,21 @@
   if (!form) return;
 
   const page = form.dataset.accountForm;
+  const params = new URLSearchParams(window.location.search);
+  const next = getShoppingPath(params.get("next"));
+  if (next && (page === "login" || page === "register")) {
+    for (const link of document.querySelectorAll('a[href="/login.html"], a[href="/register.html"]')) {
+      link.href = `${link.pathname}?${new URLSearchParams({ next })}`;
+    }
+  }
   const fields = form.elements;
   const editableFields = [...form.querySelectorAll("input:not([readonly]), textarea")];
+  const addressInputs = [...form.querySelectorAll("[data-address-part]")];
   const fieldset = form.querySelector("fieldset");
   const alert = document.getElementById("account-message");
   const retry = document.getElementById("profile-retry");
   const profileUrl = "/api/v1/users/profile";
   const validPhone = /^0[0-9]{9}$/;
-  const normalizeAddress = (value) => value?.trim().replace(/\s+/g, " ") || null;
   const requiredMessages = {
     full_name: "Vui lòng nhập họ và tên.",
     email: "Vui lòng nhập email.",
@@ -31,6 +38,8 @@
     password_confirmation: "Vui lòng nhập lại mật khẩu.",
   };
   let savedProfile;
+  let savedAddressParts;
+  let removeAddress = false;
 
   function showMessage(message, state = "danger") {
     alert.className = message ? `alert alert-${state}` : "";
@@ -42,7 +51,31 @@
     fields.namedItem("full_name").value = profile.full_name;
     fields.namedItem("email").value = profile.email;
     fields.namedItem("phone").value = profile.phone ?? "";
-    fields.namedItem("address").value = profile.address ?? "";
+    savedAddressParts = parseProfileAddress(profile.address);
+    removeAddress = false;
+    for (const input of addressInputs) input.value = savedAddressParts?.[input.dataset.addressPart] ?? "";
+    document.getElementById("legacy-profile-address-text").textContent = profile.address ?? "";
+    updateAddressState();
+  }
+
+  function hasAddressDraft() {
+    return addressInputs.some((input) => fieldValue(input));
+  }
+
+  function updateAddressState() {
+    const hasSavedAddress = Boolean(savedProfile?.address);
+    document.getElementById("legacy-profile-address").hidden = !hasSavedAddress || Boolean(savedAddressParts) || removeAddress;
+    document.getElementById("clear-profile-address").hidden = !hasSavedAddress || removeAddress;
+    document.getElementById("profile-address-removal").hidden = !removeAddress || hasAddressDraft();
+  }
+
+  function profileAddressUpdate() {
+    if (hasAddressDraft()) {
+      const parts = Object.fromEntries(addressInputs.map((input) => [input.dataset.addressPart, fieldValue(input)]));
+      return serializeProfileAddress(parts);
+    }
+    if (removeAddress || savedAddressParts) return null;
+    return savedProfile.address ?? null;
   }
 
   function requireSession() {
@@ -61,12 +94,18 @@
       fieldset.disabled = false;
       showMessage("");
     } catch (error) {
-      showMessage(error.message);
+      if (error instanceof TypeError || error instanceof ReferenceError) {
+        console.error(error);
+        showMessage("Không thể hiển thị hồ sơ. Vui lòng tải lại trang.");
+      } else {
+        showMessage(error.message);
+      }
       retry.hidden = false;
     }
   }
 
   function fieldValue(field) {
+    if (field.dataset.addressPart) return normalizeAddressText(field.value);
     if (field.name === "full_name") return field.value.trim().replace(/\s+/g, " ");
     if (field.name === "email" || field.name === "phone") return field.value.trim();
     return field.value;
@@ -74,6 +113,8 @@
 
   function validationMessage(field) {
     const value = fieldValue(field);
+    const addressPart = field.dataset.addressPart;
+    if (addressPart && !value && hasAddressDraft()) return addressPartRequiredMessages[addressPart] || "";
     if (field.required && !value) return requiredMessages[field.name];
     if (field.maxLength >= 0 && value.length > field.maxLength) {
       return `Vui lòng nhập tối đa ${field.maxLength} ký tự.`;
@@ -143,6 +184,13 @@
     const field = event.target;
     if (field.classList.contains("is-invalid")) showFieldError(field, validationMessage(field));
 
+    if (field.dataset.addressPart) {
+      for (const input of addressInputs) {
+        if (input.classList.contains("is-invalid")) showFieldError(input, validationMessage(input));
+      }
+      updateAddressState();
+    }
+
     const relatedField = field.name === "password" ? fields.namedItem("password_confirmation")
       : page === "login" && field.name === "email" ? fields.namedItem("password")
         : null;
@@ -173,20 +221,22 @@
       if (page === "register") {
         delete payload.password_confirmation;
         await apiFetch("/api/v1/auth/register", { method: "POST", auth: false, json: payload });
-        window.location.replace("/login.html?registered=1");
+        const registration = new URLSearchParams({ registered: "1" });
+        if (next) registration.set("next", next);
+        window.location.replace(`/login.html?${registration}`);
       } else if (page === "login") {
         const { data } = await apiFetch("/api/v1/auth/login", { method: "POST", auth: false, json: payload });
         if (typeof data?.access_token !== "string" || !data.access_token) {
           throw new Error("Máy chủ không trả về mã đăng nhập. Vui lòng thử lại.");
         }
         localStorage.setItem(ACCESS_TOKEN_KEY, data.access_token);
-        window.location.replace("/profile.html");
+        window.location.replace(next || "/profile.html");
       } else {
         const phone = payload.phone || null;
-        const address = normalizeAddress(payload.address);
+        const address = profileAddressUpdate();
         const updates = {};
         if (phone !== (savedProfile.phone?.trim() || null)) updates.phone = phone;
-        if (address !== normalizeAddress(savedProfile.address)) updates.address = address;
+        if (address !== (savedProfile.address ?? null)) updates.address = address;
         if (Object.keys(updates).length === 0) {
           showMessage("Bạn chưa thay đổi thông tin hồ sơ.", "info");
           return;
@@ -204,17 +254,25 @@
   });
 
   if (page === "login") {
-    const params = new URLSearchParams(window.location.search);
     if (params.has("registered")) {
       showMessage("Đăng ký thành công. Bạn có thể đăng nhập ngay.", "success");
     } else if (params.get("reason") === "expired") {
       showMessage("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", "info");
     } else if (params.get("reason") === "required") {
-      showMessage("Vui lòng đăng nhập để xem hồ sơ.", "info");
+      showMessage(next ? "Vui lòng đăng nhập để tiếp tục mua sắm." : "Vui lòng đăng nhập để xem hồ sơ.", "info");
     }
   }
 
   if (page === "profile") {
+    document.getElementById("clear-profile-address").addEventListener("click", () => {
+      removeAddress = true;
+      for (const input of addressInputs) {
+        input.value = "";
+        showFieldError(input, "");
+      }
+      updateAddressState();
+      addressInputs[0].focus();
+    });
     document.getElementById("account-logout").addEventListener("click", () => {
       clearAccessToken();
       window.location.replace("/login.html");

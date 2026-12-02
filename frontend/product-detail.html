@@ -6,15 +6,17 @@
     <title>Chi tiết sản phẩm · SOA Store</title>
     <link rel="stylesheet" href="/assets/css/style.css">
     <link rel="stylesheet" href="/assets/css/catalog.css">
-    <script src="/assets/js/api.js" defer></script>
-    <script src="/assets/js/account.js" defer></script>
-    <script src="/assets/js/product-detail.js" type="module"></script>
+    <link rel="stylesheet" href="/assets/css/purchase.css?v=shopping-address-2">
+    <script src="/assets/js/api.js?v=shopping-address-2" defer></script>
+    <script src="/assets/js/account.js?v=shopping-address-2" defer></script>
+    <script src="/assets/js/product-detail.js?v=shopping-address-2" type="module"></script>
   </head>
   <body>
     <header class="store-header">
       <a class="brand" href="/">SOA Store</a>
       <nav class="store-nav" aria-label="Điều hướng chính">
         <a href="/#catalog">Sản phẩm</a>
+        <a href="/cart.html">Giỏ hàng</a>
         <span class="store-account-nav" data-account-nav>
           <a data-guest href="/login.html">Đăng nhập</a>
           <a data-guest href="/register.html">Đăng ký</a>
@@ -40,6 +42,15 @@
             <p class="product-stock" data-stock role="status">Đang kiểm tra tồn kho…</p>
             <button id="stock-retry" type="button" class="catalog-text-action" hidden>Kiểm tra lại</button>
           </div>
+          <form id="add-to-cart" class="add-to-cart" hidden>
+            <div>
+              <label for="add-quantity">Số lượng</label>
+              <input id="add-quantity" class="purchase-input" type="number" min="1" step="1" value="1" required>
+            </div>
+            <button class="catalog-action" type="submit">Thêm vào giỏ</button>
+          </form>
+          <p id="add-cart-message" class="purchase-message" role="status" hidden></p>
+          <a id="view-cart" class="purchase-link" href="/cart.html" hidden>Xem giỏ hàng</a>
           <div class="product-description">
             <h2>Mô tả sản phẩm</h2>
             <p data-description></p>

@@ -1,4 +1,4 @@
-import { catalogHref, formatPrice, isPositiveId, readStoreData, showInventory, showProductImage } from "./storefront.js";
+import { catalogHref, formatPrice, isPositiveId, readStoreData, showInventory, showProductImage } from "./storefront.js?v=shopping-address-2";
 
 const query = new URLSearchParams(window.location.search);
 const id = query.get("id");
@@ -7,6 +7,11 @@ const status = document.getElementById("detail-status");
 const retry = document.getElementById("detail-retry");
 const stockRetry = document.getElementById("stock-retry");
 const stock = panel.querySelector("[data-stock]");
+const addForm = document.getElementById("add-to-cart");
+const addQuantity = document.getElementById("add-quantity");
+const addButton = addForm.querySelector("button");
+const addMessage = document.getElementById("add-cart-message");
+const viewCart = document.getElementById("view-cart");
 
 document.getElementById("catalog-back").href = catalogHref(query);
 
@@ -25,9 +30,43 @@ async function loadCategory(categoryId) {
 
 async function loadStock() {
   stockRetry.hidden = true;
-  const loaded = await showInventory(stock, id);
-  stockRetry.hidden = loaded;
+  addForm.hidden = true;
+  const available = await showInventory(stock, id);
+  stockRetry.hidden = available !== null;
+  if (available > 0) {
+    addQuantity.max = available;
+    if (Number(addQuantity.value) > available) addQuantity.value = available;
+    addForm.hidden = false;
+  }
 }
+
+addForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (addButton.disabled || addForm.hidden) return;
+  if (!getAccessToken()) {
+    window.location.assign(loginUrl("required"));
+    return;
+  }
+  const quantity = addQuantity.valueAsNumber;
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > Number(addQuantity.max)) return;
+  addButton.disabled = true;
+  addQuantity.disabled = true;
+  addMessage.hidden = true;
+  try {
+    const { message } = await apiFetch("/api/v1/carts/items", { method: "POST", json: { product_id: id, quantity } });
+    addMessage.textContent = message;
+    addMessage.dataset.state = "success";
+    viewCart.hidden = false;
+  } catch (error) {
+    addMessage.textContent = error.message;
+    addMessage.dataset.state = "error";
+    if ([404, 409].includes(error.status)) void loadStock();
+  } finally {
+    addMessage.hidden = false;
+    addButton.disabled = false;
+    addQuantity.disabled = false;
+  }
+});
 
 async function loadProduct() {
   retry.hidden = true;

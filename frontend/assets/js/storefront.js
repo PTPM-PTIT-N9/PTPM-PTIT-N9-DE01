@@ -71,16 +71,16 @@ export async function showInventory(element, productId, { signal } = {}) {
   element.textContent = "Đang kiểm tra tồn kho…";
   try {
     const data = await readStoreData(`inventories?product_id=${encodeURIComponent(productId)}`, { signal });
-    if (signal?.aborted) return false;
+    if (signal?.aborted) return null;
     const quantity = data?.available_qty;
     if (!Number.isSafeInteger(quantity) || quantity < 0) throw new Error("Invalid inventory quantity");
     element.dataset.stockState = quantity > 0 ? "available" : "sold-out";
     element.textContent = quantity > 0 ? `Còn ${quantityFormat.format(quantity)} sản phẩm` : "Hết hàng";
-    return true;
+    return quantity;
   } catch (error) {
-    if (signal?.aborted) return false;
+    if (signal?.aborted) return null;
     element.dataset.stockState = "unknown";
     element.textContent = error.status === 404 ? "Chưa có dữ liệu tồn kho" : "Chưa kiểm tra được tồn kho";
-    return false;
+    return null;
   }
 }
