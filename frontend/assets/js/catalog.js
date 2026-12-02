@@ -1,4 +1,4 @@
-import { catalogHref, catalogQuery, formatPrice, isPositiveId, readStoreData, showInventory, showProductImage } from "./storefront.js";
+import { catalogHref, catalogQuery, formatPrice, isPositiveId, readStoreData, showInventory, showProductImage } from "./storefront.js?v=shopping-address-2";
 
 const pageSize = 9;
 const inventoryBatchSize = 3;

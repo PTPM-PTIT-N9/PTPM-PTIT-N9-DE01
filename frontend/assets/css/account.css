@@ -100,6 +100,49 @@
   color: var(--account-muted);
 }
 
+.profile-address {
+  margin: 16px 0 14px;
+  padding-top: 16px;
+  border-top: 1px solid #e1e8ef;
+}
+
+.profile-address legend {
+  float: none;
+  width: auto;
+  margin: 0 0 12px;
+  color: var(--account-blue);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.legacy-profile-address {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #dce5ee;
+  border-radius: 8px;
+  background: #f2f6fa;
+  overflow-wrap: anywhere;
+}
+
+.legacy-profile-address p {
+  margin: 4px 0 0;
+}
+
+.profile-address-optional {
+  color: var(--account-muted);
+  font-weight: 400;
+}
+
+.profile-address .profile-address-clear {
+  min-height: 44px;
+  padding-inline: 0;
+  color: var(--account-error);
+}
+
+.profile-address > .form-text {
+  margin: 0;
+}
+
 .account-card .form-control.is-invalid {
   border-color: var(--account-error);
   background-image: none;
@@ -176,4 +219,32 @@
 .account-alternate {
   margin: 1.25rem 0 0;
   text-align: center;
+}
+
+.profile-navigation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.profile-navigation .btn {
+  --bs-btn-color: #174a7e;
+  --bs-btn-border-color: #b7c5d2;
+  --bs-btn-hover-color: #123a63;
+  --bs-btn-hover-bg: #e8f2f9;
+  --bs-btn-hover-border-color: #2879a5;
+  --bs-btn-focus-shadow-rgb: 23, 74, 126;
+  --bs-btn-active-color: #123a63;
+  --bs-btn-active-bg: #d9eaf5;
+  --bs-btn-active-border-color: #2879a5;
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+}
+
+@media (max-width: 420px) {
+  .profile-navigation {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

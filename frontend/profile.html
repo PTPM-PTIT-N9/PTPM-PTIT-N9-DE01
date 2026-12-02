@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hồ sơ của tôi · SOA Store</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="/assets/css/account.css">
-    <script src="/assets/js/api.js" defer></script>
-    <script src="/assets/js/account.js" defer></script>
+    <link rel="stylesheet" href="/assets/css/account.css?v=profile-navigation-1">
+    <script src="/assets/js/api.js?v=shopping-address-2" defer></script>
+    <script src="/assets/js/address.js?v=shopping-address-2" defer></script>
+    <script src="/assets/js/account.js?v=shopping-address-2" defer></script>
   </head>
   <body class="account-page">
     <header class="account-header">
@@ -41,14 +42,45 @@
               <div class="account-error" id="phone-error" aria-live="polite"></div>
               <div class="form-text" id="phone-hint">Nếu nhập, dùng 10 chữ số bắt đầu bằng 0.</div>
             </div>
-            <div class="account-field">
-              <label class="form-label" for="address">Địa chỉ</label>
-              <textarea class="form-control" id="address" name="address" rows="3" maxlength="1000" autocomplete="street-address" aria-describedby="address-error"></textarea>
-              <div class="account-error" id="address-error" aria-live="polite"></div>
-            </div>
+            <fieldset class="profile-address">
+              <legend>Địa chỉ liên hệ</legend>
+              <div id="legacy-profile-address" class="legacy-profile-address" hidden>
+                <strong>Địa chỉ đã lưu</strong>
+                <p id="legacy-profile-address-text"></p>
+                <p class="form-text">Điền các ô bên dưới để thay bằng địa chỉ chi tiết.</p>
+              </div>
+              <div class="account-field">
+                <label class="form-label" for="address-street">Số nhà, tên đường hoặc thôn/ấp</label>
+                <input class="form-control" id="address-street" data-address-part="street" autocomplete="shipping address-line1" maxlength="250" aria-describedby="address-street-error">
+                <div class="account-error" id="address-street-error" aria-live="polite"></div>
+              </div>
+              <div class="account-field">
+                <label class="form-label" for="address-extra">Tòa nhà, tầng, căn hộ <span class="profile-address-optional">(nếu có)</span></label>
+                <input class="form-control" id="address-extra" data-address-part="extra" autocomplete="shipping address-line2" maxlength="180" aria-describedby="address-extra-error">
+                <div class="account-error" id="address-extra-error" aria-live="polite"></div>
+              </div>
+              <div class="row gx-3">
+                <div class="col-sm-6 account-field">
+                  <label class="form-label" for="address-ward">Phường/xã</label>
+                  <input class="form-control" id="address-ward" data-address-part="ward" autocomplete="shipping address-level2" maxlength="100" aria-describedby="address-ward-error">
+                  <div class="account-error" id="address-ward-error" aria-live="polite"></div>
+                </div>
+                <div class="col-sm-6 account-field">
+                  <label class="form-label" for="address-province">Tỉnh/thành phố</label>
+                  <input class="form-control" id="address-province" data-address-part="province" autocomplete="shipping address-level1" maxlength="100" aria-describedby="address-province-error">
+                  <div class="account-error" id="address-province-error" aria-live="polite"></div>
+                </div>
+              </div>
+              <button type="button" id="clear-profile-address" class="btn btn-link profile-address-clear" hidden>Xóa địa chỉ</button>
+              <p id="profile-address-removal" class="form-text" role="status" hidden>Địa chỉ sẽ được xóa khi bạn bấm Lưu thay đổi.</p>
+            </fieldset>
             <button type="submit" class="btn btn-primary account-submit">Lưu thay đổi</button>
           </fieldset>
         </form>
+        <nav class="profile-navigation" aria-label="Điều hướng mua sắm">
+          <a class="btn btn-outline-primary" href="/#catalog">Tiếp tục mua sắm</a>
+          <a class="btn btn-outline-primary" href="/cart.html">Xem giỏ hàng</a>
+        </nav>
       </section>
     </main>
   </body>

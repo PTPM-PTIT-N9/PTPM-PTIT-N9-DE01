@@ -8,6 +8,26 @@ function clearAccessToken() {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
 }
 
+function getShoppingPath(path) {
+  if (!path) return null;
+  try {
+    const url = new URL(path, window.location.origin);
+    if (url.origin === window.location.origin && ["/cart.html", "/checkout.html", "/product-detail.html"].includes(url.pathname)) {
+      return `${url.pathname}${url.search}${url.hash}`;
+    }
+  } catch {
+    // Invalid return paths use the regular account flow.
+  }
+  return null;
+}
+
+function loginUrl(reason) {
+  const params = new URLSearchParams({ reason });
+  const next = getShoppingPath(window.location.href);
+  if (next) params.set("next", next);
+  return `/login.html?${params}`;
+}
+
 async function apiFetch(path, { auth = true, json, headers, ...options } = {}) {
   const url = new URL(path, window.location.origin);
   if (url.origin !== window.location.origin || !url.pathname.startsWith("/api/v1/")) {
@@ -34,7 +54,7 @@ async function apiFetch(path, { auth = true, json, headers, ...options } = {}) {
 
   if (response.status === 401 && token && getAccessToken() === token) {
     clearAccessToken();
-    window.location.replace("/login.html?reason=expired");
+    window.location.replace(loginUrl("expired"));
     throw new Error("Phiên đăng nhập đã hết hạn.");
   }
 

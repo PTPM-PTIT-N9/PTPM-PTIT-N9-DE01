@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Giỏ hàng · SOA Store</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/catalog.css">
+    <link rel="stylesheet" href="/assets/css/purchase.css?v=shopping-address-2">
+    <script src="/assets/js/api.js?v=shopping-address-2" defer></script>
+    <script src="/assets/js/account.js?v=shopping-address-2" defer></script>
+    <script src="/assets/js/purchase.js?v=shopping-address-2" type="module"></script>
+  </head>
+  <body>
+    <header class="store-header">
+      <a class="brand" href="/">SOA Store</a>
+      <nav class="store-nav" aria-label="Điều hướng chính">
+        <a href="/#catalog">Sản phẩm</a>
+        <a href="/cart.html" aria-current="page">Giỏ hàng</a>
+        <span class="store-account-nav" data-account-nav>
+          <a data-guest href="/login.html">Đăng nhập</a>
+          <a data-guest href="/register.html">Đăng ký</a>
+          <a data-signed-in href="/profile.html" hidden>Hồ sơ của tôi</a>
+        </span>
+      </nav>
+    </header>
+
+    <main class="store-main purchase-main" data-purchase="cart">
+      <a class="catalog-back" href="/#catalog">Tiếp tục mua sắm</a>
+      <h1>Giỏ hàng</h1>
+      <div id="purchase-status" class="catalog-state" role="status">Đang tải giỏ hàng…</div>
+      <button id="purchase-retry" class="catalog-action catalog-action-secondary" type="button" hidden>Thử lại</button>
+      <div id="purchase-layout" class="purchase-layout" hidden>
+        <section class="purchase-panel cart-panel" aria-labelledby="cart-title">
+          <div class="purchase-panel-heading">
+            <h2 id="cart-title">Sản phẩm</h2>
+            <p id="item-count"></p>
+          </div>
+          <p id="purchase-message" class="purchase-message" role="status" hidden></p>
+          <ul id="purchase-items" class="purchase-items"></ul>
+          <template id="purchase-item-template">
+            <li class="cart-item">
+              <div class="purchase-item-info">
+                <a data-name class="purchase-link"></a>
+                <span data-note class="purchase-muted"></span>
+              </div>
+              <div class="cart-item-quantity">
+                <input class="purchase-input" type="number" min="1" max="4294967295" step="1" required data-quantity>
+                <button type="button" class="catalog-action catalog-action-secondary" data-update>Cập nhật</button>
+              </div>
+              <div class="cart-item-total">
+                <strong data-line-total></strong>
+                <button type="button" class="catalog-text-action" data-remove>Xóa</button>
+              </div>
+            </li>
+          </template>
+        </section>
+
+        <aside class="purchase-panel purchase-summary" aria-labelledby="summary-title">
+          <h2 id="summary-title">Tóm tắt đơn hàng</h2>
+          <form id="voucher-form" class="voucher-form" novalidate>
+            <label for="voucher-code">Mã giảm giá</label>
+            <div class="voucher-controls">
+              <input id="voucher-code" class="purchase-input" maxlength="30" autocomplete="off" placeholder="Nhập mã voucher" aria-describedby="voucher-message">
+              <button type="submit" class="catalog-action catalog-action-secondary">Áp dụng</button>
+            </div>
+            <p id="voucher-message" class="purchase-message" role="status" hidden></p>
+            <button id="voucher-clear" class="catalog-text-action" type="button" hidden>Bỏ mã giảm giá</button>
+          </form>
+          <dl class="purchase-totals" aria-live="polite">
+            <div><dt>Tạm tính</dt><dd id="subtotal">—</dd></div>
+            <div><dt>Giảm giá</dt><dd id="discount">—</dd></div>
+            <div class="purchase-grand-total"><dt>Tổng thanh toán</dt><dd id="total">—</dd></div>
+          </dl>
+          <a id="checkout-link" href="/checkout.html" class="catalog-action purchase-primary" hidden>Tiến hành thanh toán</a>
+        </aside>
+      </div>
+    </main>
+    <footer>SOA Store · NGINX Gateway :8080</footer>
+  </body>
+</html>

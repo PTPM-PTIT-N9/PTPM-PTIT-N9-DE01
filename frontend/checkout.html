@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thanh toán · SOA Store</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/catalog.css">
+    <link rel="stylesheet" href="/assets/css/purchase.css?v=shopping-address-2">
+    <script src="/assets/js/api.js?v=shopping-address-2" defer></script>
+    <script src="/assets/js/address.js?v=shopping-address-2" defer></script>
+    <script src="/assets/js/account.js?v=shopping-address-2" defer></script>
+    <script src="/assets/js/purchase.js?v=shopping-address-2" type="module"></script>
+  </head>
+  <body>
+    <header class="store-header">
+      <a class="brand" href="/">SOA Store</a>
+      <nav class="store-nav" aria-label="Điều hướng chính">
+        <a href="/#catalog">Sản phẩm</a>
+        <a href="/cart.html">Giỏ hàng</a>
+        <span class="store-account-nav" data-account-nav>
+          <a data-guest href="/login.html">Đăng nhập</a>
+          <a data-guest href="/register.html">Đăng ký</a>
+          <a data-signed-in href="/profile.html" hidden>Hồ sơ của tôi</a>
+        </span>
+      </nav>
+    </header>
+
+    <main class="store-main purchase-main" data-purchase="checkout">
+      <a class="catalog-back" href="/cart.html">Quay lại giỏ hàng</a>
+      <h1>Thanh toán</h1>
+      <div id="purchase-status" class="catalog-state" role="status">Đang tải giỏ hàng…</div>
+      <button id="purchase-retry" class="catalog-action catalog-action-secondary" type="button" hidden>Thử lại</button>
+      <div id="purchase-layout" class="purchase-layout" hidden>
+        <form id="checkout-form" class="purchase-panel" method="post" novalidate>
+          <div id="shipping-fields" class="shipping-fields">
+            <h2>Thông tin giao hàng</h2>
+            <div>
+              <label for="receiver-phone">Số điện thoại người nhận</label>
+              <input id="receiver-phone" name="receiver_phone" class="purchase-input" type="tel" autocomplete="tel-national" aria-describedby="phone-error" maxlength="10" required>
+              <p id="phone-error" class="purchase-message" data-state="error" role="status" hidden></p>
+            </div>
+            <fieldset id="delivery-address" class="delivery-address">
+              <legend>Địa chỉ giao hàng</legend>
+              <div id="address-options" class="address-options" hidden>
+                <label class="address-option">
+                  <input id="use-saved-address" type="radio" name="address_source" value="saved">
+                  <span>Dùng địa chỉ trong hồ sơ<span id="saved-address-preview" class="purchase-muted"></span></span>
+                </label>
+                <label class="address-option">
+                  <input type="radio" name="address_source" value="new" checked>
+                  <span>Nhập địa chỉ mới</span>
+                </label>
+              </div>
+              <div id="address-fields" class="address-fields">
+                <div>
+                  <label for="address-street">Số nhà, tên đường hoặc thôn/ấp</label>
+                  <input id="address-street" class="purchase-input" data-address-part="street" autocomplete="shipping address-line1" maxlength="250" aria-describedby="address-street-error" required>
+                  <p id="address-street-error" class="purchase-message" role="status" hidden></p>
+                </div>
+                <div>
+                  <label for="address-extra">Tòa nhà, tầng, căn hộ <span class="purchase-muted">(nếu có)</span></label>
+                  <input id="address-extra" class="purchase-input" data-address-part="extra" autocomplete="shipping address-line2" maxlength="180" aria-describedby="address-extra-error">
+                  <p id="address-extra-error" class="purchase-message" role="status" hidden></p>
+                </div>
+                <div class="address-locality">
+                  <div>
+                    <label for="address-ward">Phường/Xã</label>
+                    <input id="address-ward" class="purchase-input" data-address-part="ward" autocomplete="shipping address-level2" maxlength="100" aria-describedby="address-ward-error" required>
+                    <p id="address-ward-error" class="purchase-message" role="status" hidden></p>
+                  </div>
+                  <div>
+                    <label for="address-province">Tỉnh/Thành phố</label>
+                    <input id="address-province" class="purchase-input" data-address-part="province" autocomplete="shipping address-level1" maxlength="100" aria-describedby="address-province-error" required>
+                    <p id="address-province-error" class="purchase-message" role="status" hidden></p>
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+          <fieldset id="payment-fields" class="payment-fields">
+            <legend>Phương thức thanh toán</legend>
+            <label class="payment-option"><input type="radio" name="payment_method" value="COD" checked> Thanh toán khi nhận hàng</label>
+            <label class="payment-option"><input type="radio" name="payment_method" value="VNPAY_SANDBOX"> VNPay Sandbox</label>
+            <label class="payment-option"><input type="radio" name="payment_method" value="MOMO_SANDBOX"> MoMo Sandbox</label>
+            <p id="sandbox-hint" class="purchase-muted" hidden>Thanh toán mô phỏng, không phát sinh giao dịch thật.</p>
+          </fieldset>
+        </form>
+
+        <aside class="purchase-panel purchase-summary" aria-labelledby="summary-title">
+          <div class="purchase-panel-heading">
+            <h2 id="summary-title">Đơn hàng của bạn</h2>
+            <p id="item-count"></p>
+          </div>
+          <ul id="purchase-items" class="purchase-items"></ul>
+          <template id="purchase-item-template">
+            <li class="checkout-item"><div><span data-name></span><span class="purchase-muted" data-note></span></div><strong data-line-total></strong></li>
+          </template>
+          <form id="voucher-form" class="voucher-form" novalidate>
+            <label for="voucher-code">Mã giảm giá</label>
+            <div class="voucher-controls">
+              <input id="voucher-code" class="purchase-input" maxlength="30" autocomplete="off" placeholder="Nhập mã voucher" aria-describedby="voucher-message">
+              <button type="submit" class="catalog-action catalog-action-secondary">Áp dụng</button>
+            </div>
+            <p id="voucher-message" class="purchase-message" role="status" hidden></p>
+            <button id="voucher-clear" class="catalog-text-action" type="button" hidden>Bỏ mã giảm giá</button>
+          </form>
+          <dl class="purchase-totals" aria-live="polite">
+            <div><dt>Tạm tính</dt><dd id="subtotal">—</dd></div>
+            <div><dt>Giảm giá</dt><dd id="discount">—</dd></div>
+            <div class="purchase-grand-total"><dt>Tổng thanh toán</dt><dd id="total">—</dd></div>
+          </dl>
+          <p id="purchase-message" class="purchase-message" role="status" hidden></p>
+          <button id="place-order" form="checkout-form" type="submit" class="catalog-action purchase-primary" disabled>Đặt hàng</button>
+          <button id="checkout-refresh" type="button" class="catalog-text-action" hidden>Kiểm tra lại giỏ hàng</button>
+        </aside>
+      </div>
+
+      <section id="order-confirmation" class="purchase-panel order-confirmation" aria-labelledby="confirmation-title" hidden>
+        <h2 id="confirmation-title" tabindex="-1">Đã tạo đơn hàng</h2>
+        <dl class="purchase-totals">
+          <div><dt>Mã đơn hàng</dt><dd id="confirmation-code"></dd></div>
+          <div><dt>Tổng thanh toán</dt><dd id="confirmation-total"></dd></div>
+        </dl>
+        <p id="confirmation-message" role="status"></p>
+        <a id="continue-payment" class="catalog-action" hidden>Tiếp tục đến Sandbox</a>
+        <a href="/#catalog" class="catalog-action catalog-action-secondary">Tiếp tục mua sắm</a>
+      </section>
+    </main>
+    <footer>SOA Store · NGINX Gateway :8080</footer>
+  </body>
+</html>
