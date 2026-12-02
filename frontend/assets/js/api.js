@@ -42,14 +42,13 @@ async function apiFetch(path, { auth = true, json, headers, ...options } = {}) {
   if (response.ok && body?.success === true) {
     return body;
   }
-  if (response.status === 429) {
-    throw new Error("Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.");
-  }
-
   const detail = body?.detail;
   const issues = Array.isArray(detail) ? detail : [];
-  const message = typeof detail === "string" ? detail : issues.map((issue) => issue?.msg).filter(Boolean).join(". ");
-  const error = new Error(body?.message || message || "Máy chủ không thể xử lý yêu cầu. Vui lòng thử lại.");
+  const detailMessage = typeof detail === "string" ? detail : issues.map((issue) => issue?.msg).filter(Boolean).join(". ");
+  const message = response.status === 429 ? "Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại."
+    : body?.message || detailMessage || "Máy chủ không thể xử lý yêu cầu. Vui lòng thử lại.";
+  const error = new Error(message);
+  error.status = response.status;
   error.code = body?.code;
   error.fieldErrors = issues
     .filter((issue) => issue?.loc?.[0] === "body" && issue.loc.length === 2 && typeof issue.msg === "string")

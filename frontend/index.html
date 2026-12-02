@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SOA Store</title>
     <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/catalog.css">
     <script src="/assets/js/api.js" defer></script>
     <script src="/assets/js/account.js" defer></script>
+    <script src="/assets/js/catalog.js" type="module"></script>
   </head>
   <body>
     <header class="store-header">
@@ -21,17 +23,80 @@
         </span>
       </nav>
     </header>
-    <main>
-      <section class="hero">
-        <p class="eyebrow">ĐỒ ÁN SOA · 2026–2027</p>
-        <h1>Mua sắm trực tuyến<br><span>theo kiến trúc dịch vụ</span></h1>
-        <p>Khung giao diện ban đầu cho hệ thống quản lý bán hàng và đặt hàng trực tuyến.</p>
-        <a class="button" href="#catalog">Khám phá sản phẩm</a>
+    <main class="store-main">
+      <section class="hero catalog-hero">
+        <div class="catalog-hero-copy">
+          <h1>Mua sắm <span>trực tuyến</span></h1>
+          <p>Tìm sản phẩm theo danh mục và mức giá, xem ngay số lượng còn hàng.</p>
+          <a class="button" href="#catalog">Khám phá sản phẩm</a>
+        </div>
       </section>
-      <section id="catalog">
-        <h2>Sản phẩm</h2>
-        <p class="muted">Danh sách sản phẩm sẽ được kết nối qua Product Service.</p>
-        <div class="empty">Chưa có sản phẩm — API đang ở giai đoạn khởi tạo.</div>
+      <section id="catalog" aria-labelledby="catalog-title">
+        <div id="catalog-heading" class="catalog-heading">
+          <h2 id="catalog-title">Sản phẩm</h2>
+          <p id="catalog-count" role="status"></p>
+        </div>
+        <form id="catalog-filters" class="catalog-filters" role="search" aria-label="Tìm và lọc sản phẩm" novalidate>
+          <div class="catalog-search">
+            <label for="catalog-keyword">Tìm sản phẩm</label>
+            <div class="catalog-search-row">
+              <input id="catalog-keyword" name="keyword" type="search" maxlength="200" placeholder="Nhập tên sản phẩm hoặc mã SKU" autocomplete="off">
+              <button type="submit" class="catalog-action">Tìm kiếm</button>
+            </div>
+          </div>
+          <div class="catalog-filter-row">
+            <div class="catalog-category">
+              <label for="catalog-category">Danh mục</label>
+              <select id="catalog-category" name="category_id" disabled>
+                <option value="">Tất cả danh mục</option>
+              </select>
+              <p id="category-message" class="catalog-note" role="status" hidden></p>
+            </div>
+            <fieldset class="catalog-price-filter">
+              <legend>Khoảng giá</legend>
+              <div class="catalog-price-values" aria-hidden="true">
+                <span id="catalog-min-value">0 ₫</span>
+                <span id="catalog-max-value">100.000.000 ₫</span>
+              </div>
+              <div id="catalog-price-range" class="catalog-price-range">
+                <div class="catalog-price-track" aria-hidden="true"></div>
+                <input id="catalog-min-price" type="range" min="0" max="1000" step="1" value="0" aria-label="Giá thấp nhất" aria-valuetext="0 ₫">
+                <input id="catalog-max-price" type="range" min="0" max="1000" step="1" value="1000" aria-label="Giá cao nhất" aria-valuetext="100.000.000 ₫">
+              </div>
+              <div class="catalog-price-ticks" aria-hidden="true">
+                <span>0 ₫</span><span>1 tr</span><span>10 tr</span><span>100 tr</span>
+              </div>
+            </fieldset>
+            <div class="catalog-filter-actions">
+              <button id="catalog-clear" type="button" class="catalog-text-action">Xóa bộ lọc</button>
+            </div>
+          </div>
+        </form>
+
+        <div id="catalog-status" class="catalog-state" role="status">Đang tải sản phẩm…</div>
+        <button id="catalog-retry" type="button" class="catalog-action catalog-action-secondary" hidden>Thử lại</button>
+        <div id="product-grid" class="catalog-grid" aria-label="Danh sách sản phẩm"></div>
+        <nav id="catalog-pagination" class="catalog-pagination" aria-label="Phân trang sản phẩm" hidden>
+          <button id="catalog-prev" type="button" class="catalog-action catalog-action-secondary">Trang trước</button>
+          <span id="catalog-page"></span>
+          <button id="catalog-next" type="button" class="catalog-action catalog-action-secondary">Trang sau</button>
+        </nav>
+        <template id="product-card-template">
+          <article class="product-card">
+            <a class="product-card-link">
+              <div class="product-media" data-product-media>
+                <span class="product-placeholder">Chưa có ảnh</span>
+                <img alt="" decoding="async" loading="lazy" hidden>
+              </div>
+              <div class="product-card-body">
+                <p class="product-category" data-category hidden></p>
+                <h3 data-name></h3>
+                <p class="product-price" data-price></p>
+                <p class="product-stock" data-stock>Đang kiểm tra tồn kho…</p>
+              </div>
+            </a>
+          </article>
+        </template>
       </section>
       <section id="system">
         <h2>Các dịch vụ</h2>
