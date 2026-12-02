@@ -6,75 +6,79 @@
     <title>Đăng ký · SOA Store</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/account.css">
+    <link rel="stylesheet" href="/assets/css/auth.css">
     <script src="/assets/js/api.js" defer></script>
     <script src="/assets/js/account.js" defer></script>
   </head>
-  <body class="account-page">
+  <body class="account-page auth-page">
     <header class="account-header">
       <div class="container account-bar">
-        <a class="account-brand" href="/">SOA Store</a>
-        <a class="account-link" href="/login.html">Đăng nhập</a>
+        <span class="account-brand"><span class="auth-brand-mark" aria-hidden="true"></span>SOA Store</span>
+        <a class="auth-home-link" href="/">Về cửa hàng</a>
       </div>
     </header>
 
     <main class="container account-main">
-      <section class="account-card account-card-wide" aria-labelledby="account-title">
-        <h1 id="account-title">Tạo tài khoản</h1>
-        <div id="account-message" role="status" aria-live="polite"></div>
-        <form data-account-form="register" method="post" novalidate>
-          <fieldset>
-            <div class="account-field">
-              <label class="form-label" for="full-name">Họ và tên</label>
-              <input class="form-control" id="full-name" name="full_name" autocomplete="name" maxlength="100" aria-describedby="full-name-error" required>
-              <div class="account-error" id="full-name-error" aria-live="polite"></div>
-            </div>
-            <div class="row gx-3">
-              <div class="col-sm-7 account-field">
-                <label class="form-label" for="email">Email</label>
-                <input class="form-control" id="email" name="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="150" aria-describedby="email-error" required>
-                <div class="account-error" id="email-error" aria-live="polite"></div>
+      <div class="auth-shell">
+        <div class="auth-art" aria-hidden="true"></div>
+        <section class="account-card account-card-wide" aria-labelledby="account-title">
+          <h1 id="account-title">Tạo tài khoản</h1>
+          <div id="account-message" role="status" aria-live="polite"></div>
+          <form data-account-form="register" method="post" novalidate>
+            <fieldset>
+              <div class="account-field">
+                <label class="form-label" for="full-name">Họ và tên</label>
+                <input class="form-control" id="full-name" name="full_name" autocomplete="name" maxlength="100" aria-describedby="full-name-error" required>
+                <div class="account-error" id="full-name-error" aria-live="polite"></div>
               </div>
-              <div class="col-sm-5 account-field">
-                <label class="form-label" for="phone">Số điện thoại</label>
-                <input class="form-control" id="phone" name="phone" type="tel" autocomplete="tel-national" aria-describedby="phone-error phone-hint" required>
-                <div class="account-error" id="phone-error" aria-live="polite"></div>
-                <div class="form-text" id="phone-hint">10 chữ số, bắt đầu bằng 0.</div>
+              <div class="row gx-3">
+                <div class="col-sm-7 account-field">
+                  <label class="form-label" for="email">Email</label>
+                  <input class="form-control" id="email" name="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="150" aria-describedby="email-error" required>
+                  <div class="account-error" id="email-error" aria-live="polite"></div>
+                </div>
+                <div class="col-sm-5 account-field">
+                  <label class="form-label" for="phone">Số điện thoại</label>
+                  <input class="form-control" id="phone" name="phone" type="tel" autocomplete="tel-national" aria-describedby="phone-error phone-hint" required>
+                  <div class="account-error" id="phone-error" aria-live="polite"></div>
+                  <div class="form-text" id="phone-hint">10 chữ số, bắt đầu bằng&nbsp;0.</div>
+                </div>
               </div>
-            </div>
-            <div class="account-field">
-              <label class="form-label" for="password">Mật khẩu</label>
-              <div class="password-input">
-                <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-error password-hint" required>
-                <button type="button" class="password-toggle" aria-label="Hiện mật khẩu" aria-controls="password" aria-pressed="false">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/>
-                    <circle cx="12" cy="12" r="2.5"/>
-                    <path class="eye-slash" d="M4 4l16 16"/>
-                  </svg>
-                </button>
+              <div class="account-field">
+                <label class="form-label" for="password">Mật khẩu</label>
+                <div class="password-input">
+                  <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-error password-hint" required>
+                  <button type="button" class="password-toggle" aria-label="Hiện mật khẩu" aria-controls="password" aria-pressed="false">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/>
+                      <circle cx="12" cy="12" r="2.5"/>
+                      <path class="eye-slash" d="M4 4l16 16"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="account-error" id="password-error" aria-live="polite"></div>
+                <div class="form-text" id="password-hint">Ít nhất 8 ký tự.</div>
               </div>
-              <div class="account-error" id="password-error" aria-live="polite"></div>
-              <div class="form-text" id="password-hint">Ít nhất 8 ký tự.</div>
-            </div>
-            <div class="account-field">
-              <label class="form-label" for="password-confirmation">Nhập lại mật khẩu</label>
-              <div class="password-input">
-                <input class="form-control" id="password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" aria-describedby="password-confirmation-error" required>
-                <button type="button" class="password-toggle" aria-label="Hiện mật khẩu xác nhận" aria-controls="password-confirmation" aria-pressed="false">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/>
-                    <circle cx="12" cy="12" r="2.5"/>
-                    <path class="eye-slash" d="M4 4l16 16"/>
-                  </svg>
-                </button>
+              <div class="account-field">
+                <label class="form-label" for="password-confirmation">Nhập lại mật khẩu</label>
+                <div class="password-input">
+                  <input class="form-control" id="password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" aria-describedby="password-confirmation-error" required>
+                  <button type="button" class="password-toggle" aria-label="Hiện mật khẩu xác nhận" aria-controls="password-confirmation" aria-pressed="false">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/>
+                      <circle cx="12" cy="12" r="2.5"/>
+                      <path class="eye-slash" d="M4 4l16 16"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="account-error" id="password-confirmation-error" aria-live="polite"></div>
               </div>
-              <div class="account-error" id="password-confirmation-error" aria-live="polite"></div>
-            </div>
-            <button type="submit" class="btn btn-primary account-submit">Đăng ký</button>
-          </fieldset>
-        </form>
-        <p class="account-alternate">Đã có tài khoản? <a class="account-link" href="/login.html">Đăng nhập</a></p>
-      </section>
+              <button type="submit" class="btn btn-primary account-submit">Đăng ký</button>
+            </fieldset>
+          </form>
+          <p class="account-alternate">Đã có tài khoản? <a class="account-link" href="/login.html">Đăng nhập</a></p>
+        </section>
+      </div>
     </main>
   </body>
 </html>

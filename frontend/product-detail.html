@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chi tiết sản phẩm · SOA Store</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/catalog.css">
+    <script src="/assets/js/api.js" defer></script>
+    <script src="/assets/js/account.js" defer></script>
+    <script src="/assets/js/product-detail.js" type="module"></script>
+  </head>
+  <body>
+    <header class="store-header">
+      <a class="brand" href="/">SOA Store</a>
+      <nav class="store-nav" aria-label="Điều hướng chính">
+        <a href="/#catalog">Sản phẩm</a>
+        <span class="store-account-nav" data-account-nav>
+          <a data-guest href="/login.html">Đăng nhập</a>
+          <a data-guest href="/register.html">Đăng ký</a>
+          <a data-signed-in href="/profile.html" hidden>Hồ sơ của tôi</a>
+        </span>
+      </nav>
+    </header>
+    <main class="store-main product-detail-main">
+      <a id="catalog-back" class="catalog-back" href="/#catalog">Quay lại danh sách sản phẩm</a>
+      <div id="detail-status" class="catalog-state" role="status">Đang tải sản phẩm…</div>
+      <button id="detail-retry" type="button" class="catalog-action catalog-action-secondary" hidden>Thử lại</button>
+      <article id="product-detail" class="product-detail" aria-labelledby="product-name" hidden>
+        <div class="product-media" data-product-media>
+          <span class="product-placeholder">Chưa có ảnh</span>
+          <img alt="" decoding="async" hidden>
+        </div>
+        <div class="product-detail-body">
+          <a class="product-category" data-category hidden></a>
+          <h1 id="product-name" data-name></h1>
+          <p class="product-sku">Mã SKU <strong data-sku></strong></p>
+          <p class="product-price" data-price></p>
+          <div class="detail-stock">
+            <p class="product-stock" data-stock role="status">Đang kiểm tra tồn kho…</p>
+            <button id="stock-retry" type="button" class="catalog-text-action" hidden>Kiểm tra lại</button>
+          </div>
+          <div class="product-description">
+            <h2>Mô tả sản phẩm</h2>
+            <p data-description></p>
+          </div>
+        </div>
+      </article>
+    </main>
+    <footer>SOA Store · NGINX Gateway :8080</footer>
+  </body>
+</html>
