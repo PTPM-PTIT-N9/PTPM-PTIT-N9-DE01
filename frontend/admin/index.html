@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tổng quan doanh thu · SOA Store</title>
+    <link rel="stylesheet" href="/assets/css/admin.css">
+    <script src="/assets/js/api.js?v=admin-1" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous" defer></script>
+    <script src="/assets/js/admin/dashboard.js" type="module"></script>
+  </head>
+  <body data-admin-page="dashboard">
+    <main id="admin-main" class="admin-main">
+      <div id="admin-access" class="admin-access" role="status">Đang kiểm tra quyền truy cập…</div>
+      <div id="admin-content" hidden>
+      <header class="admin-page-heading">
+        <div>
+          <h1>Tổng quan doanh thu</h1>
+          <p>Doanh thu tính trên các đơn đã xác nhận hoặc đã hoàn thành.</p>
+        </div>
+      </header>
+      <section class="admin-panel" aria-label="Bộ lọc báo cáo">
+        <form id="report-filter" class="admin-filter">
+          <label class="admin-field">Nhóm theo<select name="period"><option value="month">Tháng</option><option value="day">Ngày</option></select></label>
+          <label class="admin-field">Từ ngày<input name="start_date" type="date"></label>
+          <label class="admin-field">Đến ngày<input name="end_date" type="date"></label>
+          <button class="admin-button admin-primary" type="submit">Xem báo cáo</button>
+        </form>
+        <p id="report-message" class="admin-message" role="status" hidden></p>
+      </section>
+      <div id="report-results" hidden>
+        <dl class="admin-metrics">
+          <div class="admin-metric"><dt>Tổng doanh thu</dt><dd id="revenue-total"></dd></div>
+          <div class="admin-metric"><dt>Tổng đơn hàng</dt><dd id="order-total"></dd></div>
+        </dl>
+        <section class="admin-panel" aria-labelledby="revenue-title">
+          <h2 id="revenue-title">Doanh thu theo kỳ</h2>
+          <div id="revenue-chart-box" class="admin-chart" hidden>
+            <canvas id="revenue-chart" role="img" aria-label="Biểu đồ doanh thu theo kỳ"></canvas>
+          </div>
+        <p id="chart-message" class="admin-message" role="status" hidden></p>
+          <details id="revenue-data" class="admin-report-data" hidden>
+            <summary>Xem bảng số liệu</summary>
+        <div class="admin-table-region" role="region" aria-label="Số liệu doanh thu" tabindex="0">
+          <table class="admin-table" aria-label="Số liệu doanh thu">
+            <thead><tr><th scope="col">Kỳ</th><th scope="col">Doanh thu</th></tr></thead>
+            <tbody id="revenue-rows"></tbody>
+          </table>
+        </div>
+          </details>
+        </section>
+        <section class="admin-panel" aria-labelledby="top-title">
+          <h2 id="top-title">Sản phẩm bán chạy</h2>
+        <p id="top-message" class="admin-message" role="status" hidden></p>
+        <div class="admin-table-region" role="region" aria-label="Sản phẩm bán chạy" tabindex="0">
+          <table class="admin-table" aria-label="Sản phẩm bán chạy">
+            <thead><tr><th scope="col">Sản phẩm</th><th scope="col">Số lượng bán</th><th scope="col">Tổng tiền dòng hàng</th></tr></thead>
+            <tbody id="top-rows"></tbody>
+          </table>
+        </div>
+        </section>
+      </div>
+      </div>
+    </main>
+  </body>
+</html>
