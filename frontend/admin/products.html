@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sản phẩm · SOA Store</title>
+    <link rel="stylesheet" href="/assets/css/admin.css">
+    <script src="/assets/js/api.js?v=admin-1" defer></script>
+    <script src="/assets/js/admin/catalog.js" type="module"></script>
+  </head>
+  <body data-admin-page="products">
+    <main id="admin-main" class="admin-main">
+      <div id="admin-access" class="admin-access" role="status">Đang kiểm tra quyền truy cập…</div>
+      <div id="admin-content" hidden>
+      <header class="admin-page-heading">
+        <div>
+          <h1>Sản phẩm</h1>
+        </div>
+        <button class="admin-button admin-primary" type="button" id="add-record">Thêm sản phẩm</button>
+      </header>
+      <section class="admin-panel" id="stock-intake" aria-labelledby="stock-intake-title" hidden>
+        <div class="admin-panel-heading">
+          <div>
+            <h2 id="stock-intake-title">Nhập sản phẩm mới</h2>
+            <p class="admin-muted" id="stock-intake-message" role="status"></p>
+          </div>
+          <a class="admin-button admin-primary" id="stock-intake-next" hidden>Đăng nhập Admin để nhập kho</a>
+        </div>
+      </section>
+      <section class="admin-panel" aria-label="Danh sách sản phẩm">
+        <form class="admin-filter" id="product-filter">
+          <label class="admin-field">Tên hoặc SKU<input name="keyword" type="search" maxlength="200"></label>
+          <label class="admin-field">Danh mục<select name="category_id"><option value="">Tất cả danh mục</option></select></label>
+          <button class="admin-button" type="submit">Tìm sản phẩm</button>
+        </form>
+        <p id="operation-message" class="admin-message" role="status" hidden></p>
+        <p id="list-message" class="admin-message" role="status" hidden></p>
+        <div class="admin-table-region" role="region" aria-label="Danh sách sản phẩm" tabindex="0">
+          <table class="admin-table" aria-label="Danh sách sản phẩm">
+            <thead><tr><th scope="col">Sản phẩm</th><th scope="col">Danh mục</th><th scope="col">Giá</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody id="list-rows"></tbody>
+          </table>
+        </div>
+        <nav class="admin-pagination" aria-label="Phân trang" hidden>
+          <button type="button" class="admin-button" data-prev>Trang trước</button>
+          <span data-page aria-live="polite"></span>
+          <button type="button" class="admin-button" data-next>Trang sau</button>
+        </nav>
+      </section>
+      <dialog class="admin-dialog" id="editor" aria-labelledby="editor-title">
+        <form id="editor-form">
+          <div class="admin-dialog-heading">
+            <h2 id="editor-title"></h2>
+            <button class="admin-button" type="button" data-close>Đóng</button>
+          </div>
+          <div class="admin-form-grid">
+            <label class="admin-field">Tên sản phẩm<input name="name" maxlength="200" required></label>
+            <label class="admin-field">SKU<input name="sku" maxlength="50" required></label>
+            <label class="admin-field">Danh mục<select name="category_id" required></select></label>
+            <label class="admin-field">Giá (₫)<input name="price" type="number" min="0" max="9999999999999.99" step="0.01" required></label>
+            <label class="admin-field">Trạng thái<select name="status"><option value="ACTIVE">Đang bán</option><option value="INACTIVE">Ngừng bán</option></select></label>
+            <label class="admin-field">URL ảnh<input name="image_url" maxlength="500"></label>
+            <label class="admin-field admin-span">Mô tả<textarea name="description" rows="3"></textarea></label>
+          </div>
+          <p class="admin-message" data-feedback role="status" hidden></p>
+          <div class="admin-dialog-actions">
+            <button class="admin-button admin-primary" type="submit">Lưu</button>
+          </div>
+        </form>
+      </dialog>
+      </div>
+    </main>
+  </body>
+</html>

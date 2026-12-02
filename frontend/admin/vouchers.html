@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Voucher · SOA Store</title>
+    <link rel="stylesheet" href="/assets/css/admin.css">
+    <script src="/assets/js/api.js?v=admin-1" defer></script>
+    <script src="/assets/js/admin/vouchers.js" type="module"></script>
+  </head>
+  <body data-admin-page="vouchers">
+    <main id="admin-main" class="admin-main">
+      <div id="admin-access" class="admin-access" role="status">Đang kiểm tra quyền truy cập…</div>
+      <div id="admin-content" hidden>
+      <header class="admin-page-heading">
+        <div>
+          <h1>Voucher</h1>
+        </div>
+        <button class="admin-button admin-primary" type="button" id="add-record">Thêm voucher</button>
+      </header>
+      <section class="admin-panel" aria-label="Danh sách voucher">
+        <p id="operation-message" class="admin-message" role="status" hidden></p>
+        <p id="list-message" class="admin-message" role="status" hidden></p>
+        <div class="admin-table-region" role="region" aria-label="Danh sách voucher" tabindex="0">
+          <table class="admin-table" aria-label="Danh sách voucher">
+            <thead><tr><th scope="col">Mã</th><th scope="col">Mức giảm</th><th scope="col">Đơn tối thiểu</th><th scope="col">Lượt dùng</th><th scope="col">Hết hạn</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody id="list-rows"></tbody>
+          </table>
+        </div>
+        <nav class="admin-pagination" aria-label="Phân trang" hidden>
+          <button type="button" class="admin-button" data-prev>Trang trước</button>
+          <span data-page aria-live="polite"></span>
+          <button type="button" class="admin-button" data-next>Trang sau</button>
+        </nav>
+      </section>
+      <dialog class="admin-dialog" id="editor" aria-labelledby="editor-title">
+        <form id="editor-form">
+          <div class="admin-dialog-heading">
+            <h2 id="editor-title"></h2>
+            <button class="admin-button" type="button" data-close>Đóng</button>
+          </div>
+          <div class="admin-form-grid">
+            <label class="admin-field">Mã voucher<input name="code" maxlength="30" required></label>
+            <label class="admin-field">Loại giảm<select name="discount_type"><option value="PERCENT">Phần trăm</option><option value="FIXED">Số tiền</option></select></label>
+            <label class="admin-field">Mức giảm<input name="discount_value" type="number" min="0.01" max="100" step="0.01" required></label>
+            <label class="admin-field">Đơn tối thiểu (₫)<input name="min_order_value" type="number" min="0" max="9999999999999.99" step="0.01" required></label>
+            <label class="admin-field">Giới hạn lượt dùng<input name="usage_limit" type="number" min="1" max="4294967295" step="1" required></label>
+            <label class="admin-field">Hết hạn (giờ Việt Nam)<input name="expired_at" type="datetime-local" step="1" required></label>
+          </div>
+          <p class="admin-message" data-feedback role="status" hidden></p>
+          <div class="admin-dialog-actions">
+            <button class="admin-button admin-primary" type="submit">Lưu</button>
+          </div>
+        </form>
+      </dialog>
+      </div>
+    </main>
+  </body>
+</html>

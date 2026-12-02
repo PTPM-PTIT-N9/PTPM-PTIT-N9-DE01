@@ -1,4 +1,5 @@
 const ACCESS_TOKEN_KEY = "soa_store_access_token";
+const adminPath = /^\/admin(?:\/|\/(?:index|categories|products|inventory|orders|vouchers)\.html)?$/;
 
 function getAccessToken() {
   return localStorage.getItem(ACCESS_TOKEN_KEY);
@@ -12,7 +13,8 @@ function getShoppingPath(path) {
   if (!path) return null;
   try {
     const url = new URL(path, window.location.origin);
-    if (url.origin === window.location.origin && ["/cart.html", "/checkout.html", "/orders.html", "/product-detail.html"].includes(url.pathname)) {
+    const shopping = ["/cart.html", "/checkout.html", "/orders.html", "/product-detail.html"].includes(url.pathname);
+    if (url.origin === window.location.origin && (shopping || adminPath.test(url.pathname))) {
       return `${url.pathname}${url.search}${url.hash}`;
     }
   } catch {

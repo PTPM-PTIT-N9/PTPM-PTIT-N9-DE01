@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý đơn hàng · SOA Store</title>
+    <link rel="stylesheet" href="/assets/css/admin.css">
+    <script src="/assets/js/api.js?v=admin-1" defer></script>
+    <script src="/assets/js/admin/orders.js" type="module"></script>
+  </head>
+  <body data-admin-page="orders">
+    <main id="admin-main" class="admin-main">
+      <div id="admin-access" class="admin-access" role="status">Đang kiểm tra quyền truy cập…</div>
+      <div id="admin-content" hidden>
+      <header class="admin-page-heading">
+        <div>
+          <h1>Đơn hàng</h1>
+        </div>
+        <button class="admin-button" type="button" id="refresh-orders">Làm mới</button>
+      </header>
+      <section class="admin-panel" aria-label="Danh sách đơn hàng">
+        <p id="operation-message" class="admin-message" role="status" hidden></p>
+        <p id="list-message" class="admin-message" role="status" hidden></p>
+        <div class="admin-table-region" role="region" aria-label="Danh sách đơn hàng" tabindex="0">
+          <table class="admin-table" aria-label="Danh sách đơn hàng">
+            <thead><tr><th scope="col">Đơn hàng</th><th scope="col">Khách hàng</th><th scope="col">Tổng thanh toán</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody id="list-rows"></tbody>
+          </table>
+        </div>
+        <nav class="admin-pagination" aria-label="Phân trang" hidden>
+          <button type="button" class="admin-button" data-prev>Trang trước</button>
+          <span data-page aria-live="polite"></span>
+          <button type="button" class="admin-button" data-next>Trang sau</button>
+        </nav>
+      </section>
+      <dialog class="admin-dialog" id="order-dialog" aria-labelledby="order-title">
+        <div class="admin-dialog-heading">
+          <div><h2 id="order-title">Chi tiết đơn hàng</h2><p id="order-code" class="admin-muted"></p></div>
+          <button type="button" class="admin-button" data-close>Đóng</button>
+        </div>
+        <p id="order-feedback" class="admin-message" role="status" hidden></p>
+        <button class="admin-button" type="button" id="order-retry" hidden>Thử lại</button>
+        <div id="order-detail" hidden>
+          <div id="order-status"></div>
+          <dl class="admin-order-details">
+            <div><dt>Khách hàng</dt><dd id="order-customer"></dd></div>
+            <div><dt>Ngày đặt</dt><dd id="order-created"></dd></div>
+            <div class="admin-span"><dt>Địa chỉ giao hàng</dt><dd id="order-address"></dd></div>
+            <div class="admin-span"><dt>Điện thoại</dt><dd id="order-phone"></dd></div>
+          </dl>
+          <h3>Sản phẩm trong đơn</h3>
+        <div class="admin-table-region" role="region" aria-label="Sản phẩm trong đơn" tabindex="0">
+          <table class="admin-table" aria-label="Sản phẩm trong đơn">
+            <thead><tr><th scope="col">Sản phẩm</th><th scope="col">Số lượng</th><th scope="col">Đơn giá</th><th scope="col">Thành tiền</th></tr></thead>
+            <tbody id="order-items"></tbody>
+          </table>
+        </div>
+          <dl class="admin-order-totals">
+            <div><dt>Tạm tính</dt><dd id="order-subtotal"></dd></div>
+            <div><dt>Giảm giá</dt><dd id="order-discount"></dd></div>
+            <div><dt>Tổng thanh toán</dt><dd id="order-total"></dd></div>
+          </dl>
+          <div class="admin-dialog-actions" id="order-actions"></div>
+        </div>
+      </dialog>
+      </div>
+    </main>
+  </body>
+</html>

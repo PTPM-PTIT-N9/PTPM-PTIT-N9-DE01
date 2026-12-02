@@ -17,6 +17,16 @@
   const page = form.dataset.accountForm;
   const params = new URLSearchParams(window.location.search);
   const next = getShoppingPath(params.get("next"));
+  const nextPath = next ? new URL(next, window.location.origin).pathname : null;
+  const nextAdmin = nextPath && adminPath.test(nextPath) ? next : null;
+  const requiredRole = {
+    "/admin/categories.html": "MANAGER",
+    "/admin/products.html": "MANAGER",
+    "/admin/inventory.html": "ADMIN",
+    "/admin/orders.html": "ADMIN",
+    "/admin/vouchers.html": "ADMIN",
+  }[nextPath];
+  const requiredRoleName = { ADMIN: "Admin", MANAGER: "Manager" }[requiredRole];
   if (next && (page === "login" || page === "register")) {
     for (const link of document.querySelectorAll('a[href="/login.html"], a[href="/register.html"]')) {
       link.href = `${link.pathname}?${new URLSearchParams({ next })}`;
@@ -51,6 +61,9 @@
     fields.namedItem("full_name").value = profile.full_name;
     fields.namedItem("email").value = profile.email;
     fields.namedItem("phone").value = profile.phone ?? "";
+    const managementLink = document.getElementById("profile-admin-link");
+    managementLink.hidden = !["ADMIN", "MANAGER"].includes(profile.role);
+    managementLink.href = profile.role === "MANAGER" ? "/admin/products.html" : "/admin/";
     savedAddressParts = parseProfileAddress(profile.address);
     removeAddress = false;
     for (const input of addressInputs) input.value = savedAddressParts?.[input.dataset.addressPart] ?? "";
@@ -226,11 +239,19 @@
         window.location.replace(`/login.html?${registration}`);
       } else if (page === "login") {
         const { data } = await apiFetch("/api/v1/auth/login", { method: "POST", auth: false, json: payload });
-        if (typeof data?.access_token !== "string" || !data.access_token) {
+        const token = data?.access_token;
+        if (typeof token !== "string" || !token) {
           throw new Error("Máy chủ không trả về mã đăng nhập. Vui lòng thử lại.");
         }
-        localStorage.setItem(ACCESS_TOKEN_KEY, data.access_token);
-        window.location.replace(next || "/profile.html");
+        const { data: identity } = await apiFetch("/api/v1/auth/me", {
+          auth: false, headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
+        });
+        if (requiredRole && identity.role !== requiredRole) {
+          throw new Error(`Trang này cần tài khoản ${requiredRoleName}. Vui lòng đăng nhập bằng tài khoản phù hợp.`);
+        }
+        const destination = identity.role === "ADMIN" ? nextAdmin ?? "/admin/" : next ?? "/profile.html";
+        localStorage.setItem(ACCESS_TOKEN_KEY, token);
+        window.location.replace(destination);
       } else {
         const phone = payload.phone || null;
         const address = profileAddressUpdate();
@@ -259,7 +280,10 @@
     } else if (params.get("reason") === "expired") {
       showMessage("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", "info");
     } else if (params.get("reason") === "required") {
-      showMessage(next ? "Vui lòng đăng nhập để tiếp tục mua sắm." : "Vui lòng đăng nhập để xem hồ sơ.", "info");
+      let prompt = next ? "Vui lòng đăng nhập để tiếp tục mua sắm." : "Vui lòng đăng nhập để xem hồ sơ.";
+      if (requiredRoleName) prompt = `Đăng nhập bằng tài khoản ${requiredRoleName} để mở trang này.`;
+      else if (nextAdmin) prompt = "Vui lòng đăng nhập để truy cập trang quản trị.";
+      showMessage(prompt, "info");
     }
   }
 

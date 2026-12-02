@@ -243,8 +243,13 @@
   place-items: center;
 }
 
-.profile-orders-link {
+.profile-orders-link,
+.profile-admin-link {
   grid-column: 1 / -1;
+}
+
+.profile-navigation .btn[hidden] {
+  display: none;
 }
 
 @media (max-width: 420px) {

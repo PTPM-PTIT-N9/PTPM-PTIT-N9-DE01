@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kho hàng · SOA Store</title>
+    <link rel="stylesheet" href="/assets/css/admin.css?v=warehouse-1">
+    <script src="/assets/js/api.js?v=admin-1" defer></script>
+    <script src="/assets/js/admin/inventory.js?v=warehouse-1" type="module"></script>
+  </head>
+  <body data-admin-page="inventory">
+    <main id="admin-main" class="admin-main">
+      <div id="admin-access" class="admin-access" role="status">Đang kiểm tra quyền truy cập…</div>
+      <div id="admin-content" hidden>
+      <header class="admin-page-heading">
+        <div>
+          <h1>Kho hàng</h1>
+        </div>
+        <div>
+          <a class="admin-button" href="/login.html?reason=required&amp;next=%2Fadmin%2Fproducts.html%3Ffrom%3Dinventory">Nhập sản phẩm mới</a>
+          <p>Cần tài khoản Manager để tạo sản phẩm.</p>
+        </div>
+      </header>
+      <section class="admin-panel" aria-labelledby="inventory-list-title">
+        <div class="admin-panel-heading">
+          <h2 id="inventory-list-title">Sản phẩm trong kho</h2>
+          <button class="admin-button" type="button" id="inventory-refresh">Làm mới danh sách</button>
+        </div>
+        <div class="admin-stock-filters">
+          <form id="inventory-search" class="admin-filter">
+            <label class="admin-field">Tên hoặc SKU<input name="keyword" type="search" maxlength="200"></label>
+            <button class="admin-button" type="submit">Tìm sản phẩm</button>
+          </form>
+          <form id="inventory-lookup" class="admin-filter">
+            <label class="admin-field">ID sản phẩm<input name="product_id" inputmode="numeric" pattern="[1-9][0-9]{0,19}" required></label>
+            <button class="admin-button" type="submit">Xem tồn kho</button>
+          </form>
+        </div>
+        <p id="list-message" class="admin-message" role="status" hidden></p>
+        <div class="admin-table-region" role="region" aria-label="Sản phẩm trong kho" tabindex="0">
+          <table class="admin-table" id="inventory-table" aria-label="Sản phẩm trong kho">
+            <thead>
+              <tr><th scope="col">Sản phẩm</th><th scope="col">Khả dụng</th><th scope="col">Đang giữ</th><th scope="col">Thao tác</th></tr>
+            </thead>
+            <tbody id="list-rows"></tbody>
+          </table>
+        </div>
+        <nav class="admin-pagination" aria-label="Phân trang" hidden>
+          <button type="button" class="admin-button" data-prev>Trang trước</button>
+          <span data-page aria-live="polite"></span>
+          <button type="button" class="admin-button" data-next>Trang sau</button>
+        </nav>
+      </section>
+      <section class="admin-panel" id="stock-panel" aria-labelledby="stock-title" hidden>
+        <h2 id="stock-title" tabindex="-1">Tồn kho và nhập hàng</h2>
+        <p id="stock-message" class="admin-message" role="status" hidden></p>
+        <div id="inventory-stock" hidden>
+          <p id="stock-product" class="admin-muted"></p>
+          <dl class="admin-metrics admin-stock-metrics">
+            <div class="admin-metric"><dt>Khả dụng</dt><dd id="stock-available"></dd></div>
+            <div class="admin-metric"><dt>Đang giữ</dt><dd id="stock-reserved"></dd></div>
+          </dl>
+          <form id="stock-import" class="admin-filter">
+            <label class="admin-field">Số lượng nhập<input name="quantity" type="number" min="1" max="4294967295" step="1" required></label>
+            <label class="admin-field">Ghi chú<input name="note" maxlength="255"></label>
+            <button class="admin-button admin-primary" type="submit">Nhập kho</button>
+          </form>
+          <p id="import-message" class="admin-message" role="status" hidden></p>
+        </div>
+      </section>
+      <section class="admin-panel" id="inventory-logs" aria-labelledby="logs-title" hidden>
+        <div class="admin-panel-heading">
+          <h2 id="logs-title">Nhật ký kho</h2>
+          <button class="admin-button" type="button" id="logs-refresh">Làm mới</button>
+        </div>
+        <p id="logs-message" class="admin-message" role="status" hidden></p>
+        <div class="admin-table-region" role="region" aria-label="Nhật ký kho" tabindex="0">
+          <table class="admin-table" aria-label="Nhật ký kho">
+            <thead><tr><th scope="col">Thời gian</th><th scope="col">Nghiệp vụ</th><th scope="col">Số lượng</th><th scope="col">Đơn hàng</th><th scope="col">Ghi chú</th></tr></thead>
+            <tbody id="logs-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      </div>
+    </main>
+  </body>
+</html>
