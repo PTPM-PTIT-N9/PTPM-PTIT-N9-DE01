@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lịch sử mua hàng · SOA Store</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/catalog.css">
+    <link rel="stylesheet" href="/assets/css/purchase.css?v=shopping-address-2">
+    <link rel="stylesheet" href="/assets/css/orders.css">
+    <script src="/assets/js/api.js?v=orders-1" defer></script>
+    <script src="/assets/js/orders.js" type="module"></script>
+  </head>
+  <body>
+    <header class="store-header orders-header">
+      <a class="brand" href="/">SOA Store</a>
+      <nav class="store-nav" aria-label="Điều hướng chính">
+        <a href="/#catalog">Sản phẩm</a>
+        <a href="/cart.html">Giỏ hàng</a>
+        <a href="/profile.html">Hồ sơ của tôi</a>
+      </nav>
+    </header>
+
+    <main class="store-main purchase-main orders-main">
+      <a class="catalog-back" href="/profile.html">Quay lại hồ sơ</a>
+      <h1>Lịch sử mua hàng</h1>
+
+      <div class="orders-toolbar">
+        <p id="orders-count" tabindex="-1" aria-live="polite"></p>
+        <button id="orders-refresh" class="catalog-action catalog-action-secondary" type="button" disabled>Làm mới</button>
+      </div>
+
+      <div id="orders-state" class="catalog-state">
+        <p id="orders-message" role="status">Đang tải đơn hàng…</p>
+        <button id="orders-retry" class="catalog-action catalog-action-secondary" type="button" hidden>Thử lại</button>
+        <a id="orders-shop" class="catalog-action" href="/#catalog" hidden>Xem sản phẩm</a>
+      </div>
+
+      <ul id="orders-list" class="orders-list" aria-label="Các đơn hàng đã đặt"></ul>
+      <template id="order-card-template">
+        <li class="order-card">
+          <div>
+            <h2 data-order-code></h2>
+            <div class="order-card-meta">
+              <time data-order-date></time>
+              <span data-item-count></span>
+            </div>
+          </div>
+          <span class="order-status" data-order-status></span>
+          <strong class="order-card-total" data-order-total></strong>
+          <button class="catalog-action catalog-action-secondary" type="button" aria-haspopup="dialog" data-order-detail>Xem chi tiết</button>
+        </li>
+      </template>
+
+      <nav id="orders-pagination" class="catalog-pagination" aria-label="Phân trang đơn hàng" hidden>
+        <button id="orders-prev" class="catalog-action catalog-action-secondary" type="button">Trang trước</button>
+        <span id="orders-page" aria-live="polite"></span>
+        <button id="orders-next" class="catalog-action catalog-action-secondary" type="button">Trang sau</button>
+      </nav>
+
+      <dialog id="order-dialog" class="order-dialog" aria-labelledby="order-dialog-title">
+        <div class="order-dialog-header">
+          <div>
+            <h2 id="order-dialog-title">Chi tiết đơn hàng</h2>
+            <p id="order-dialog-code"></p>
+          </div>
+          <button id="order-dialog-close" class="catalog-action catalog-action-secondary" type="button" autofocus>Đóng</button>
+        </div>
+        <p id="order-detail-message" class="order-dialog-message" role="status" hidden></p>
+        <button id="order-detail-retry" class="catalog-action catalog-action-secondary" type="button" hidden>Thử lại</button>
+        <div id="order-detail" hidden>
+          <div class="order-detail-status">
+            <span id="order-detail-badge" class="order-status"></span>
+            <time id="order-detail-date"></time>
+          </div>
+          <dl class="order-delivery">
+            <div><dt>Địa chỉ giao hàng</dt><dd id="order-address"></dd></div>
+            <div><dt>Số điện thoại người nhận</dt><dd id="order-phone"></dd></div>
+          </dl>
+          <h3>Sản phẩm trong đơn</h3>
+          <ul id="order-items" class="purchase-items"></ul>
+          <template id="order-item-template">
+            <li class="checkout-item">
+              <div>
+                <strong data-product-name></strong>
+                <span class="purchase-muted" data-item-price></span>
+              </div>
+              <strong data-item-subtotal></strong>
+            </li>
+          </template>
+          <dl class="purchase-totals">
+            <div><dt>Tạm tính</dt><dd id="order-subtotal"></dd></div>
+            <div><dt>Giảm giá</dt><dd id="order-discount"></dd></div>
+            <div class="purchase-grand-total"><dt>Tổng thanh toán</dt><dd id="order-total"></dd></div>
+          </dl>
+        </div>
+        <div class="order-dialog-actions">
+          <p id="order-action-message" class="purchase-message" role="status" tabindex="-1" hidden></p>
+          <button id="order-cancel" class="catalog-action order-cancel-button" type="button" hidden>Hủy đơn hàng</button>
+          <div id="order-cancel-confirmation" class="order-cancel-confirmation" hidden>
+            <p>Bạn có chắc muốn hủy đơn hàng này?</p>
+            <button id="order-keep" class="catalog-action catalog-action-secondary" type="button">Giữ đơn hàng</button>
+            <button id="order-cancel-submit" class="catalog-action order-cancel-submit" type="button">Xác nhận hủy</button>
+          </div>
+        </div>
+      </dialog>
+    </main>
+    <footer>SOA Store · NGINX Gateway :8080</footer>
+  </body>
+</html>

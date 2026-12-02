@@ -243,6 +243,10 @@
   place-items: center;
 }
 
+.profile-orders-link {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 420px) {
   .profile-navigation {
     grid-template-columns: minmax(0, 1fr);
