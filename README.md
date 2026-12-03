@@ -58,7 +58,7 @@ Email được chuẩn hóa chữ thường; email trùng trả `409`; số đi�
 
 ### Tài khoản mẫu Auth
 
-Sau khi chạy `database/init.sql`, mở `database/seed.sql` trong MySQL Workbench và thực thi. Có thể chạy lại để đặt lại thông tin hai tài khoản mẫu; script cũng xóa hai email mẫu cũ `*.demo@example.com`.
+Sau khi chạy `database/init.sql`, mở `database/seed.sql` trong MySQL Workbench và thực thi. Script tạo/cập nhật ba tài khoản demo, bốn danh mục và 12 sản phẩm mẫu; tồn kho chỉ được thêm cho sản phẩm chưa có bản ghi tồn kho nên các thay đổi kho khi test được giữ lại nếu chạy seed lần nữa. Script cũng xóa hai email mẫu cũ `*.demo@example.com`.
 
 | Vai trò | Email | Mật khẩu |
 | --- | --- | --- |
@@ -67,6 +67,10 @@ Sau khi chạy `database/init.sql`, mở `database/seed.sql` trong MySQL Workben
 | ADMIN | `admin@gmail.com` | `123456789` |
 
 Đây là tài khoản demo local; mật khẩu được lưu dưới dạng bcrypt hash. Không dùng tài khoản/mật khẩu mẫu ngoài môi trường phát triển.
+
+### Sản phẩm mẫu để kiểm thử
+
+`database/seed.sql` thêm 12 sản phẩm thuộc bốn danh mục (`Điện thoại`, `Laptop`, `Âm thanh`, `Phụ kiện`) với nhiều mức giá và tồn kho, gồm một sản phẩm hết hàng để thử kiểm tra tồn kho. Trong MySQL Workbench, mở file này và bấm nút tia sét để chạy; sau đó tải lại `http://localhost:8080`. Có thể tìm theo tên/SKU, lọc danh mục/giá, mở chi tiết, thêm hàng còn tồn vào giỏ và thử thanh toán. Một số ảnh sản phẩm cần kết nối Internet; nếu ảnh không tải được, thông tin và thao tác sản phẩm vẫn dùng được.
 
 Hệ thống có ba vai trò riêng: `CUSTOMER` sử dụng chức năng mua hàng; `MANAGER` quản lý danh mục/sản phẩm; `ADMIN` quản lý tài khoản và phân quyền. Khi nâng cấp database cũ, chạy migration `database/migrations/001_add_manager_role.sql` trước `database/seed.sql` để thêm và tạo tài khoản Manager mẫu.
 

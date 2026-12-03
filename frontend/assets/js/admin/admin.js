@@ -60,7 +60,11 @@ function renderShell(user, navigation, page) {
     clearAccessToken();
     window.location.replace(loginUrl("required"));
   });
-  header.append(makeElement("span", "", role[user.role] + " · " + user.email), signOut);
+  header.append(
+    makeElement("span", "", role[user.role] + " · " + user.email),
+    makeLink("/", "Về cửa hàng", "admin-button"),
+    signOut,
+  );
   byId("admin-main").prepend(header);
 }
 
