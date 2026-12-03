@@ -26,8 +26,10 @@ const previousPage = document.getElementById("catalog-prev");
 const nextPage = document.getElementById("catalog-next");
 
 const categoryNames = new Map();
+const featuredCategories = document.getElementById("featured-categories");
 let activeRequest;
 let searchTimer;
+let categoryLoadFailed = false;
 let criteria = readCriteria();
 let selectedMin = criteria.min_price;
 let selectedMax = criteria.max_price;
@@ -79,6 +81,52 @@ function updateCategoryOptions() {
   category.value = criteria.category_id;
 }
 
+function renderFeaturedCategories() {
+  if (!featuredCategories) return;
+  featuredCategories.replaceChildren();
+  if (categoryNames.size === 0) {
+    const empty = document.createElement("p");
+    empty.className = "category-empty";
+    empty.textContent = categoryLoadFailed
+      ? "Chưa tải được danh mục. Bạn vẫn có thể tìm sản phẩm ở bên dưới."
+      : "Chưa có danh mục để hiển thị. Bạn vẫn có thể tìm sản phẩm ở bên dưới.";
+    featuredCategories.append(empty);
+    return;
+  }
+
+  for (const [id, name] of [...categoryNames].slice(0, 8)) {
+    const tile = document.createElement("button");
+    tile.className = "category-tile";
+    tile.type = "button";
+    tile.setAttribute("aria-label", `Xem sản phẩm thuộc danh mục ${name}`);
+
+    const icon = document.createElement("span");
+    icon.className = "category-tile-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = name.trim().charAt(0).toLocaleUpperCase("vi-VN");
+
+    const copy = document.createElement("span");
+    copy.className = "category-tile-copy";
+    const title = document.createElement("strong");
+    title.textContent = name;
+    const action = document.createElement("small");
+    action.textContent = "Khám phá sản phẩm";
+    copy.append(title, action);
+
+    const arrow = document.createElement("span");
+    arrow.className = "category-tile-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "→";
+    tile.append(icon, copy, arrow);
+    tile.addEventListener("click", () => {
+      category.value = id;
+      form.requestSubmit();
+      document.getElementById("catalog").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    featuredCategories.append(tile);
+  }
+}
+
 function syncForm() {
   keyword.value = criteria.keyword;
   selectedMin = criteria.min_price;
@@ -115,12 +163,15 @@ async function loadCategories() {
       if (item.is_active) categoryNames.set(String(item.id), item.name);
     }
     updateCategoryOptions();
+    renderFeaturedCategories();
   } catch {
+    categoryLoadFailed = true;
     const message = document.getElementById("category-message");
     message.textContent = "Chưa tải được danh mục.";
     message.hidden = false;
   } finally {
     category.disabled = false;
+    if (categoryNames.size === 0) renderFeaturedCategories();
   }
 }
 

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.dependencies.auth import CurrentUser, bearer_scheme, get_current_user
-from app.inventory_client import release_inventory_lines
+from app.inventory_client import release_inventory_lines, reserve_inventory_line
 from app.models.order import Cart, CartItem, Order, OrderItem, Voucher
 from app.schemas.orders import OrderCreate, OrderCreateResult, OrderPublic
 from app.schemas.response import ApiResponse
@@ -23,11 +23,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/orders", tags=["orders"])
 
 PRODUCT_SERVICE_URL = os.getenv("PRODUCT_SERVICE_URL", "http://127.0.0.1:8002").rstrip("/")
-INVENTORY_SERVICE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://127.0.0.1:8003").rstrip("/")
 PAYMENT_SERVICE_URL = os.getenv("PAYMENT_SERVICE_URL", "http://127.0.0.1:8005").rstrip("/")
 PRODUCT_BATCH_PATH = "/api/v1/products/batch"
-INVENTORY_RESERVE_PATH = "/api/v1/inventories/reserve"
-INVENTORY_RELEASE_PATH = "/api/v1/inventories/release"
 PAYMENT_CREATE_PATH = "/api/v1/payments/create"
 SERVICE_TIMEOUT_SECONDS = 8.0
 MAX_ORDER_ITEMS = 100
@@ -38,8 +35,6 @@ def _request_service_data(
     payload: dict,
     authorization: str,
     service_name: str,
-    *,
-    preserve_inventory_conflicts: bool = False,
 ) -> dict:
     try:
         response = httpx.post(
@@ -53,16 +48,6 @@ def _request_service_data(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Không thể kết nối {service_name}",
         ) from exc
-
-    if preserve_inventory_conflicts and response.status_code in {
-        status.HTTP_404_NOT_FOUND,
-        status.HTTP_409_CONFLICT,
-    }:
-        try:
-            detail = response.json().get("detail", "Không thể giữ tồn kho")
-        except (ValueError, AttributeError):
-            detail = "Không thể giữ tồn kho"
-        raise HTTPException(status_code=response.status_code, detail=detail)
 
     if response.is_error:
         raise HTTPException(
@@ -273,13 +258,7 @@ def create_order(
     reserved_items: list[tuple[int, int]] = []
     try:
         for _, product_id, quantity in cart_snapshot:
-            _request_service_data(
-                f"{INVENTORY_SERVICE_URL}{INVENTORY_RESERVE_PATH}",
-                {"product_id": product_id, "quantity": quantity, "order_id": order.id},
-                authorization,
-                "Inventory Service",
-                preserve_inventory_conflicts=True,
-            )
+            reserve_inventory_line(product_id, quantity, order.id, authorization)
             reserved_items.append((product_id, quantity))
     except HTTPException as exc:
         inventory_released = _release_reserved_items(reserved_items, order.id, authorization)
