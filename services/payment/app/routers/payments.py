@@ -3,7 +3,7 @@ import hmac
 import logging
 import os
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 from uuid import uuid4
 
@@ -110,7 +110,7 @@ def _notify_order_service(payment: Payment, payment_status: str) -> None:
 def _verify_order_access(
     order_id: int,
     authorization: str,
-) -> None:
+) -> dict:
     try:
         response = httpx.get(
             f"{ORDER_SERVICE_URL}/api/v1/orders/{order_id}",
@@ -154,6 +154,7 @@ def _verify_order_access(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Order Service trả về dữ liệu không hợp lệ",
         ) from exc
+    return order_data
 
 
 @router.post(
@@ -163,9 +164,39 @@ def _verify_order_access(
 )
 def create_payment(
     payload: PaymentCreateRequest,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if current_user.role != "CUSTOMER":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Chỉ khách hàng mới được tạo giao dịch")
+    if credentials is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Bearer token is required")
+
+    order_data = _verify_order_access(
+        payload.order_id,
+        f"{credentials.scheme} {credentials.credentials}",
+    )
+    try:
+        order_amount = Decimal(str(order_data["final_amount"]))
+    except (KeyError, TypeError, ValueError, InvalidOperation):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Order Service trả về dữ liệu đơn hàng không hợp lệ",
+        )
+    if not order_amount.is_finite() or order_amount < 0:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Order Service trả về dữ liệu đơn hàng không hợp lệ",
+        )
+    if order_data.get("user_id") != current_user.user_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy đơn hàng")
+    if order_data.get("status") != "PENDING_PAYMENT" or payload.amount != order_amount:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Đơn hàng không chờ thanh toán hoặc số tiền không khớp",
+        )
+
     existing_payment = db.scalar(
         select(Payment.id).where(Payment.order_id == payload.order_id)
     )

@@ -50,15 +50,48 @@ class PaymentSandboxTests(unittest.TestCase):
         self.session.close()
         self.engine.dispose()
 
-    def create_payment(self):
-        return self.client.post(
-            "/api/v1/payments/create",
-            json={
-                "order_id": 41,
-                "amount": "1250.00",
-                "payment_method": "VNPAY_SANDBOX",
-            },
+    def create_payment(self, amount="1250.00"):
+        order_response = Mock(
+            status_code=200,
+            is_error=False,
+            json=Mock(return_value={
+                "success": True,
+                "data": {
+                    "id": 41,
+                    "user_id": self.user.user_id,
+                    "final_amount": "1250.00",
+                    "status": "PENDING_PAYMENT",
+                },
+            }),
         )
+        with patch.object(payment_router_module.httpx, "get", return_value=order_response):
+            return self.client.post(
+                "/api/v1/payments/create",
+                headers={"Authorization": "Bearer customer-token"},
+                json={
+                    "order_id": 41,
+                    "amount": amount,
+                    "payment_method": "VNPAY_SANDBOX",
+                },
+            )
+
+    def test_create_payment_requires_order_ownership_and_exact_total(self):
+        amount_mismatch = self.create_payment(amount="1.00")
+        self.assertEqual(amount_mismatch.status_code, 409)
+        self.assertEqual(self.session.scalars(select(Payment)).all(), [])
+
+        app.dependency_overrides[get_current_user] = lambda: CurrentUser(
+            user_id=1,
+            email="manager@example.com",
+            role="MANAGER",
+        )
+        forbidden = self.client.post(
+            "/api/v1/payments/create",
+            headers={"Authorization": "Bearer manager-token"},
+            json={"order_id": 41, "amount": "1250.00", "payment_method": "VNPAY_SANDBOX"},
+        )
+        self.assertEqual(forbidden.status_code, 403)
+        self.assertEqual(self.session.scalars(select(Payment)).all(), [])
 
     @patch.object(payment_router_module.httpx, "post")
     def test_sandbox_url_and_success_webhook_retry(self, post):

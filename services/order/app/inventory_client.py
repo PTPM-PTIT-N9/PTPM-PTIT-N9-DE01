@@ -1,16 +1,27 @@
+import hashlib
+import hmac
 import logging
 import os
 
 import httpx
 from fastapi import HTTPException, status
 
+from app.dependencies.auth import JWT_SECRET_KEY
+
 logger = logging.getLogger(__name__)
 INVENTORY_SERVICE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://127.0.0.1:8003").rstrip("/")
 INVENTORY_TIMEOUT_SECONDS = 8.0
+INTERNAL_INVENTORY_TOKEN = hmac.new(
+    JWT_SECRET_KEY.encode("utf-8"),
+    b"soa-store:inventory:internal:v1",
+    hashlib.sha256,
+).hexdigest()
 
 
 def _post_inventory_action(path: str, payload: dict, authorization: str | None = None) -> None:
-    headers = {"Authorization": authorization} if authorization is not None else {}
+    headers = {"X-Internal-Service-Token": INTERNAL_INVENTORY_TOKEN}
+    if authorization is not None:
+        headers["Authorization"] = authorization
     try:
         response = httpx.post(
             f"{INVENTORY_SERVICE_URL}{path}",
