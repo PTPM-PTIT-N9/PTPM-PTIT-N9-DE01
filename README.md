@@ -1,6 +1,6 @@
 # Hệ thống Quản lý Bán hàng và Đặt hàng Trực tuyến SOA
 
-Bộ khung khởi tạo theo SRS, báo cáo và bảng task của nhóm: NGINX Gateway, 5 dịch vụ FastAPI và 5 schema MySQL độc lập theo Database-per-Service. Auth Service đã có API đăng ký và đăng nhập; các nghiệp vụ khác sẽ được bổ sung theo danh sách task.
+Dự án triển khai theo SRS, báo cáo và bảng task của nhóm: NGINX Gateway, 5 dịch vụ FastAPI và 5 schema MySQL độc lập theo Database-per-Service. Các nghiệp vụ hiện có gồm xác thực và quản lý người dùng, danh mục/sản phẩm, giỏ hàng/đơn hàng, kho, voucher, thống kê và thanh toán Sandbox.
 
 ## Công nghệ
 Python 3.11+, FastAPI, Uvicorn, MySQL 8.0, NGINX, HTML/CSS/JavaScript.
@@ -183,5 +183,7 @@ Gateway phục vụ frontend ở `/`, định tuyến `/api/v1/auth` và `/users
 Khi tạo đơn bằng `VNPAY_SANDBOX` hoặc `MOMO_SANDBOX`, API trả `payment_url` trỏ đến trang `http://localhost:8080/payment-sandbox.html`. Trang hiển thị giao dịch và cho phép chọn kết quả thành công/thất bại; đây là mô phỏng, không phát sinh thanh toán thật.
 
 Payment Service lưu trạng thái `SUCCESS` hoặc `FAILED`, sau đó gửi webhook có chữ ký HMAC đến Order Service. Thành công sẽ xác nhận đơn và trừ lượng đã giữ trong kho; thất bại chuyển đơn sang `FAILED` và hoàn lượng đã giữ. Nếu Order Service tạm thời lỗi, có thể bấm gửi lại cùng kết quả trên trang Sandbox để thử webhook lại. Các thao tác trừ/hoàn kho được xử lý lặp an toàn theo mã đơn.
+
+Payment Service chỉ tạo giao dịch cho đơn đang chờ thanh toán của đúng khách hàng và kiểm tra số tiền khớp với tổng đơn. Các API thay đổi tồn kho (`reserve`, `deduct`, `release`) chỉ nhận lời gọi service nội bộ từ Order Service; API nhập tồn kho vẫn dành cho Admin.
 
 Khách hàng xem được giao dịch thuộc đơn của mình; Admin xem được giao dịch của mọi đơn bằng `GET /api/v1/payments/lookup?order_id=41` hoặc `GET /api/v1/payments/lookup?transaction_code=PAY-...`. Gửi Bearer token và chỉ truyền đúng một tham số tra cứu. Payment Service xác minh quyền xem đơn qua Order Service trước khi trả chi tiết giao dịch.

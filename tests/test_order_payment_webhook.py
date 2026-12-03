@@ -16,6 +16,7 @@ for module_name in list(sys.modules):
         del sys.modules[module_name]
 
 from app.database import Base
+from app.models import Cart, CartItem, Voucher  # Keep all string-referenced models alive for mapper configuration.
 from app.models.order import Order, OrderItem
 from app.routers import payment_webhooks as webhook_module
 from app.schemas.payment import PaymentWebhookRequest

@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies.auth import CurrentUser, require_admin
+from app.dependencies.auth import CurrentUser, require_admin, require_internal_service
 from app.models.inventory import Inventory, InventoryLog
 from app.schemas.inventory import (
     InventoryDeductRequest,
@@ -91,7 +91,11 @@ def import_inventory(
     )
 
 
-@router.post("/reserve", response_model=ApiResponse[InventoryPublic])
+@router.post(
+    "/reserve",
+    response_model=ApiResponse[InventoryPublic],
+    dependencies=[Depends(require_internal_service)],
+)
 def reserve_inventory(payload: InventoryReserveRequest, db: Session = Depends(get_db)):
     inventory = db.scalar(
         select(Inventory).where(Inventory.product_id == payload.product_id).with_for_update()
@@ -128,7 +132,11 @@ def reserve_inventory(payload: InventoryReserveRequest, db: Session = Depends(ge
     )
 
 
-@router.post("/deduct", response_model=ApiResponse[InventoryPublic])
+@router.post(
+    "/deduct",
+    response_model=ApiResponse[InventoryPublic],
+    dependencies=[Depends(require_internal_service)],
+)
 def deduct_inventory(payload: InventoryDeductRequest, db: Session = Depends(get_db)):
     inventory = db.scalar(
         select(Inventory).where(Inventory.product_id == payload.product_id).with_for_update()
@@ -189,7 +197,11 @@ def deduct_inventory(payload: InventoryDeductRequest, db: Session = Depends(get_
     )
 
 
-@router.post("/release", response_model=ApiResponse[InventoryPublic])
+@router.post(
+    "/release",
+    response_model=ApiResponse[InventoryPublic],
+    dependencies=[Depends(require_internal_service)],
+)
 def release_inventory(payload: InventoryReleaseRequest, db: Session = Depends(get_db)):
     inventory = db.scalar(
         select(Inventory).where(Inventory.product_id == payload.product_id).with_for_update()

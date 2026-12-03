@@ -13,7 +13,7 @@ for module_name in list(sys.modules):
         del sys.modules[module_name]
 
 from app.database import Base
-from app.dependencies.auth import CurrentUser
+from app.dependencies.auth import CurrentUser, INTERNAL_INVENTORY_TOKEN, require_internal_service
 from app.main import app
 from app.models.inventory import Inventory, InventoryLog
 from app.routers.internal import initialize_inventory
@@ -75,6 +75,29 @@ class InventoryInitializationTests(unittest.TestCase):
             for method in getattr(route, "methods", set())
         }
         self.assertIn(("/api/v1/inventories/internal/initialize", "POST"), registered)
+
+    def test_stock_mutation_routes_require_internal_service_token(self):
+        protected_paths = {
+            "/api/v1/inventories/reserve",
+            "/api/v1/inventories/deduct",
+            "/api/v1/inventories/release",
+        }
+        for route in app.routes:
+            if route.path in protected_paths and "POST" in route.methods:
+                self.assertIn(
+                    require_internal_service,
+                    [dependency.call for dependency in route.dependant.dependencies],
+                )
+
+    def test_internal_service_token_is_required_and_verified(self):
+        with self.assertRaises(HTTPException) as missing:
+            require_internal_service(None)
+        self.assertEqual(missing.exception.status_code, 401)
+
+        with self.assertRaises(HTTPException) as invalid:
+            require_internal_service("customer-jwt-is-not-an-internal-token")
+        self.assertEqual(invalid.exception.status_code, 401)
+        self.assertIsNone(require_internal_service(INTERNAL_INVENTORY_TOKEN))
 
     def test_repeated_deduct_for_same_order_is_idempotent(self):
         self.session.add(Inventory(product_id=31, available_qty=0, reserved_qty=2))
